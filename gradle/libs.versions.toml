@@ -1,7 +1,7 @@
 [versions]
 accompanist = "0.37.3"
 activity-compose = "1.14.0-alpha03"
-android_tools = "9.6.0-alpha08"
+android_tools = "9.6.0-alpha09"
 androidannotations = "4.8.0"
 appcompat = "1.8.0"
 appfunctions = "1.1.0-alpha01"

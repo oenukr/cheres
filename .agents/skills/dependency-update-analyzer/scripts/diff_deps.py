@@ -49,6 +49,16 @@ def git_ref_exists(ref: str, cwd: Path) -> bool:
     return result.returncode == 0
 
 
+def git_blob_exists(ref: str, rel_path: str, cwd: Path) -> bool:
+    result = subprocess.run(
+        ["git", "cat-file", "-t", f"{ref}:{rel_path}"],
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    return result.returncode == 0 and result.stdout.strip() == b"blob"
+
+
 def read_git_object(spec: str, cwd: Path) -> str | None:
     result = subprocess.run(
         ["git", "show", spec],
@@ -166,7 +176,14 @@ def collect_changed_paths(
     untracked = run_git(
         ["-c", "core.quotepath=false", "ls-files", "--others", "--exclude-standard", "-z"], cwd
     ).decode("utf-8", errors="replace")
-    seen.update((None, p) for p in untracked.split("\0") if p and file_kind(p) is not None)
+    for p in untracked.split("\0"):
+        if not p or file_kind(p) is None:
+            continue
+        if has_head and git_blob_exists("HEAD", p, cwd):
+            seen.discard((p, None))
+            seen.add((p, p))
+        else:
+            seen.add((None, p))
     return old_ref, "WORKTREE", sorted(seen, key=lambda pair: (pair[1] or "", pair[0] or ""))
 
 
