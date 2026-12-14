@@ -9,21 +9,27 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.database.Cursor;
 
 import org.junit.Test;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import ru.orangesoftware.financisto.db.AbstractDbTest;
 import ru.orangesoftware.financisto.export.Export;
+import ru.orangesoftware.financisto.filter.WhereFilter;
 import ru.orangesoftware.financisto.model.Account;
 import ru.orangesoftware.financisto.model.AccountType;
 import ru.orangesoftware.financisto.model.Attribute;
 import ru.orangesoftware.financisto.model.ElectronicPaymentType;
 import ru.orangesoftware.financisto.model.MyLocation;
+import ru.orangesoftware.financisto.model.Transaction;
 import ru.orangesoftware.financisto.model.TransactionInfo;
+import ru.orangesoftware.financisto.model.TransactionStatus;
 import ru.orangesoftware.financisto.utils.FileUtils;
 
 public class LegacyDatabaseRestoreTest extends AbstractDbTest {
@@ -240,6 +246,188 @@ public class LegacyDatabaseRestoreTest extends AbstractDbTest {
         List<MyLocation> locations = db.getAllLocationsList(false);
         assertThat(locations.size(), is(1));
         assertThat(locations.get(0).title, is("Starbucks"));
+    }
+
+    @Test
+    public void should_restore_all_legacy_short_transaction_statuses() throws Exception {
+        // given
+        String backupFileContent = legacyStatusBackupPayload();
+        // when
+        restoreDatabase(backupFileContent);
+        // then raw SQLite status column is migrated to canonical names
+        assertEquals("CLEARED", readRawTransactionStatus(2431L));
+        assertEquals("RECONCILED", readRawTransactionStatus(2432L));
+        assertEquals("UNRECONCILED", readRawTransactionStatus(2433L));
+        assertEquals("PENDING", readRawTransactionStatus(2434L));
+        assertEquals("RESTORED", readRawTransactionStatus(2435L));
+
+        // and DatabaseMappers (getTransactionsForAccount / getTransaction) preserve statuses
+        Account account = getAccount();
+        Map<Long, TransactionStatus> mappedById = new HashMap<>();
+        for (TransactionInfo info : db.getTransactionsForAccount(account.id)) {
+            mappedById.put(info.id, info.status);
+        }
+        assertEquals(TransactionStatus.CLEARED, mappedById.get(2431L));
+        assertEquals(TransactionStatus.RECONCILED, mappedById.get(2432L));
+        assertEquals(TransactionStatus.UNRECONCILED, mappedById.get(2433L));
+        assertEquals(TransactionStatus.PENDING, mappedById.get(2434L));
+        assertEquals(TransactionStatus.RESTORED, mappedById.get(2435L));
+
+        assertEquals(TransactionStatus.CLEARED, db.getTransaction(2431L).status);
+        assertEquals(TransactionStatus.RECONCILED, db.getTransaction(2432L).status);
+        assertEquals(TransactionStatus.UNRECONCILED, db.getTransaction(2433L).status);
+        assertEquals(TransactionStatus.PENDING, db.getTransaction(2434L).status);
+        assertEquals(TransactionStatus.RESTORED, db.getTransaction(2435L).status);
+
+        // and blotter cursor mappers load migrated statuses cleanly
+        assertBlotterCursorStatuses();
+    }
+
+    @Test
+    public void should_parse_unmigrated_legacy_short_rows_without_crashing() throws Exception {
+        // given
+        restoreDatabase(legacyStatusBackupPayload());
+        db.db().execSQL("UPDATE transactions SET status='CL' WHERE _id=2431");
+        db.db().execSQL("UPDATE transactions SET status='RC' WHERE _id=2432");
+        db.db().execSQL("UPDATE transactions SET status='UR' WHERE _id=2433");
+        db.db().execSQL("UPDATE transactions SET status='PN' WHERE _id=2434");
+        db.db().execSQL("UPDATE transactions SET status='RS' WHERE _id=2435");
+
+        // when / then
+        assertEquals(TransactionStatus.CLEARED, db.getTransaction(2431L).status);
+        assertEquals(TransactionStatus.RECONCILED, db.getTransaction(2432L).status);
+        assertEquals(TransactionStatus.UNRECONCILED, db.getTransaction(2433L).status);
+        assertEquals(TransactionStatus.PENDING, db.getTransaction(2434L).status);
+        assertEquals(TransactionStatus.RESTORED, db.getTransaction(2435L).status);
+
+        Account account = getAccount();
+        Map<Long, TransactionStatus> mappedById = new HashMap<>();
+        for (TransactionInfo info : db.getTransactionsForAccount(account.id)) {
+            mappedById.put(info.id, info.status);
+        }
+        assertEquals(TransactionStatus.CLEARED, mappedById.get(2431L));
+        assertEquals(TransactionStatus.RECONCILED, mappedById.get(2432L));
+        assertEquals(TransactionStatus.UNRECONCILED, mappedById.get(2433L));
+        assertEquals(TransactionStatus.PENDING, mappedById.get(2434L));
+        assertEquals(TransactionStatus.RESTORED, mappedById.get(2435L));
+
+        assertBlotterCursorStatuses();
+
+        Map<Long, TransactionStatus> orbById = new HashMap<>();
+        for (TransactionInfo info : db.createQuery(TransactionInfo.class).list()) {
+            orbById.put(info.id, info.status);
+        }
+        assertEquals(TransactionStatus.CLEARED, orbById.get(2431L));
+        assertEquals(TransactionStatus.RECONCILED, orbById.get(2432L));
+        assertEquals(TransactionStatus.UNRECONCILED, orbById.get(2433L));
+        assertEquals(TransactionStatus.PENDING, orbById.get(2434L));
+        assertEquals(TransactionStatus.RESTORED, orbById.get(2435L));
+    }
+
+    private void assertBlotterCursorStatuses() {
+        Map<Long, TransactionStatus> txStatuses = new HashMap<>();
+        Map<Long, TransactionStatus> infoStatuses = new HashMap<>();
+        try (Cursor c = db.getBlotter(WhereFilter.empty())) {
+            while (c.moveToNext()) {
+                Transaction tx = Transaction.fromBlotterCursor(c);
+                TransactionInfo info = TransactionInfo.fromBlotterCursor(c);
+                txStatuses.put(tx.id, tx.status);
+                infoStatuses.put(info.id, info.status);
+            }
+        }
+        assertEquals(TransactionStatus.CLEARED, txStatuses.get(2431L));
+        assertEquals(TransactionStatus.RECONCILED, txStatuses.get(2432L));
+        assertEquals(TransactionStatus.UNRECONCILED, txStatuses.get(2433L));
+        assertEquals(TransactionStatus.PENDING, txStatuses.get(2434L));
+        assertEquals(TransactionStatus.RESTORED, txStatuses.get(2435L));
+        assertEquals(TransactionStatus.CLEARED, infoStatuses.get(2431L));
+        assertEquals(TransactionStatus.RECONCILED, infoStatuses.get(2432L));
+        assertEquals(TransactionStatus.UNRECONCILED, infoStatuses.get(2433L));
+        assertEquals(TransactionStatus.PENDING, infoStatuses.get(2434L));
+        assertEquals(TransactionStatus.RESTORED, infoStatuses.get(2435L));
+    }
+
+    private String readRawTransactionStatus(long id) {
+        try (Cursor c = db.db().rawQuery("SELECT status FROM transactions WHERE _id=?", new String[]{String.valueOf(id)})) {
+            assertTrue(c.moveToFirst());
+            return c.getString(0);
+        }
+    }
+
+    private String legacyStatusBackupPayload() {
+        return "PACKAGE:ru.orangesoftware.financisto\n" +
+                "VERSION_CODE:88\n" +
+                "VERSION_NAME:1.6.6\n" +
+                "DATABASE_VERSION:204\n" +
+                "#START\n" +
+                "$ENTITY:currency\n" +
+                "_id:3\n" +
+                "name:EUR\n" +
+                "title:European Euro\n" +
+                "symbol:e\n" +
+                "is_default:0\n" +
+                "decimals:2\n" +
+                "symbol_format:RS\n" +
+                "updated_on:1363016900623\n" +
+                "$$\n" +
+                "$ENTITY:category\n" +
+                "_id:0\n" +
+                "title:No category\n" +
+                "left:-1\n" +
+                "right:82\n" +
+                "last_location_id:0\n" +
+                "last_project_id:0\n" +
+                "sort_order:0\n" +
+                "type:0\n" +
+                "updated_on:0\n" +
+                "$$\n" +
+                "$ENTITY:account\n" +
+                "_id:20\n" +
+                "title:Checking\n" +
+                "creation_date:1399552438975\n" +
+                "currency_id:3\n" +
+                "total_amount:0\n" +
+                "type:CASH\n" +
+                "sort_order:0\n" +
+                "is_active:1\n" +
+                "is_include_into_totals:1\n" +
+                "last_category_id:0\n" +
+                "last_account_id:0\n" +
+                "total_limit:0\n" +
+                "closing_day:0\n" +
+                "payment_day:0\n" +
+                "last_transaction_date:1399552438985\n" +
+                "updated_on:1399552438975\n" +
+                "$$\n" +
+                legacyTransactionEntity(2431L, "CL", -100L) +
+                legacyTransactionEntity(2432L, "RC", -200L) +
+                legacyTransactionEntity(2433L, "UR", -300L) +
+                legacyTransactionEntity(2434L, "PN", -400L) +
+                legacyTransactionEntity(2435L, "RS", -500L) +
+                "#END";
+    }
+
+    private String legacyTransactionEntity(long id, String status, long amount) {
+        return "$ENTITY:transactions\n" +
+                "_id:" + id + "\n" +
+                "from_account_id:20\n" +
+                "to_account_id:0\n" +
+                "category_id:0\n" +
+                "project_id:0\n" +
+                "location_id:0\n" +
+                "from_amount:" + amount + "\n" +
+                "to_amount:0\n" +
+                "datetime:1311064737834\n" +
+                "is_template:0\n" +
+                "status:" + status + "\n" +
+                "is_ccard_payment:0\n" +
+                "last_recurrence:1311251678604\n" +
+                "payee_id:0\n" +
+                "parent_id:0\n" +
+                "updated_on:0\n" +
+                "original_currency_id:0\n" +
+                "original_from_amount:0\n" +
+                "$$\n";
     }
 
     protected Account getAccount() {

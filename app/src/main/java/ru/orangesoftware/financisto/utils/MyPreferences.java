@@ -662,7 +662,15 @@ public class MyPreferences {
 
     public static TransactionStatus getSmsTransactionStatus(Context context) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        return TransactionStatus.valueOf(sharedPreferences.getString("sms_transaction_status", "PN"));
+        String rawStatus = sharedPreferences.getString("sms_transaction_status", TransactionStatus.PENDING.name());
+        TransactionStatus parsed = TransactionStatus.fromCodeOrNull(rawStatus);
+        if (parsed != null) {
+            if (!parsed.name().equals(rawStatus)) {
+                sharedPreferences.edit().putString("sms_transaction_status", parsed.name()).apply();
+            }
+            return parsed;
+        }
+        return TransactionStatus.PENDING;
     }
 
     public static boolean shouldSaveSmsToTransactionNote(Context context) {

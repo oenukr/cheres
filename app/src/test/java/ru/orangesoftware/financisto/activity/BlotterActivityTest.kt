@@ -197,7 +197,7 @@ class BlotterActivityTest : AbstractDbTest() {
                     originalFromAmountMinor = 0L,
                     note = "Saved via AppFunction",
                     dateTimeMillis = DateTime.date(2026, 1, 11).atNoon().asLong(),
-                    status = TransactionStatusOption.UR,
+                    status = TransactionStatusOption.UNRECONCILED,
                     attachedPicture = null,
                     isCCardPayment = false,
                     splits = emptyList(),

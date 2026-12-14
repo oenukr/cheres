@@ -75,7 +75,7 @@ class FinancistoScheduleAllWorkManager(
 
     private fun createIntent() =
         Intent(applicationContext, MassOpActivity::class.java).also { intent ->
-            WhereFilter("").eq(BlotterFilter.STATUS, TransactionStatus.RS.name)
+            WhereFilter("").eq(BlotterFilter.STATUS, TransactionStatus.RESTORED.name)
                 .also { filter -> filter.toIntent(intent) }
         }
 

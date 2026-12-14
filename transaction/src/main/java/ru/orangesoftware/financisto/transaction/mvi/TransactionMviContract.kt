@@ -20,7 +20,7 @@ data class TransactionFormState(
     val aiDraftId: String? = null,
     val mode: TransactionMode = TransactionMode.EXPENSE,
     val dateTimeMillis: Long = 0L,
-    val status: TransactionStatusOption = TransactionStatusOption.UR,
+    val status: TransactionStatusOption = TransactionStatusOption.UNRECONCILED,
     val fromAccountId: Long = 0L,
     val toAccountId: Long = 0L,
     val originalCurrencyId: Long? = null,

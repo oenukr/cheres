@@ -164,17 +164,17 @@ internal object FinancistoTransactionMapper {
     }
 
     fun toOption(status: TransactionStatus): TransactionStatusOption = when (status) {
-        TransactionStatus.RS -> TransactionStatusOption.RS
-        TransactionStatus.PN -> TransactionStatusOption.PN
-        TransactionStatus.UR -> TransactionStatusOption.UR
+        TransactionStatus.RESTORED -> TransactionStatusOption.RESTORED
+        TransactionStatus.PENDING -> TransactionStatusOption.PENDING
+        TransactionStatus.UNRECONCILED -> TransactionStatusOption.UNRECONCILED
         TransactionStatus.CLEARED -> TransactionStatusOption.CLEARED
         TransactionStatus.RECONCILED -> TransactionStatusOption.RECONCILED
     }
 
     fun toDomainStatus(status: TransactionStatusOption): TransactionStatus = when (status) {
-        TransactionStatusOption.RS -> TransactionStatus.RS
-        TransactionStatusOption.PN -> TransactionStatus.PN
-        TransactionStatusOption.UR -> TransactionStatus.UR
+        TransactionStatusOption.RESTORED -> TransactionStatus.RESTORED
+        TransactionStatusOption.PENDING -> TransactionStatus.PENDING
+        TransactionStatusOption.UNRECONCILED -> TransactionStatus.UNRECONCILED
         TransactionStatusOption.CLEARED -> TransactionStatus.CLEARED
         TransactionStatusOption.RECONCILED -> TransactionStatus.RECONCILED
     }

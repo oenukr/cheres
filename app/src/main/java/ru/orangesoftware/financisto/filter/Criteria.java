@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Objects;
 
 import ru.orangesoftware.financisto.blotter.BlotterFilter;
+import ru.orangesoftware.financisto.model.TransactionStatus;
 import ru.orangesoftware.financisto.utils.ArrUtils;
 import ru.orangesoftware.financisto.utils.StringUtil;
 import ru.orangesoftware.orb.Expression;
@@ -129,6 +130,14 @@ public class Criteria {
         } else {
             String[] values = new String[a.length - 2];
             System.arraycopy(a, 2, values, 0, values.length);
+            if (BlotterFilter.STATUS.equals(col)) {
+                for (int i = 0; i < values.length; i++) {
+                    TransactionStatus parsed = TransactionStatus.fromCodeOrNull(values[i]);
+                    if (parsed != null) {
+                        values[i] = parsed.name();
+                    }
+                }
+            }
             return new Criteria(col, WhereFilter.Operation.valueOf(a[1]), values);
         }
     }

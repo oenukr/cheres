@@ -55,7 +55,7 @@ public abstract class TransactionBase implements Serializable, Cloneable {
 	public String notificationOptions;		
 	
 	@Column(name = "status")
-	public TransactionStatus status = TransactionStatus.UR;	
+	public TransactionStatus status = TransactionStatus.UNRECONCILED;	
 	
 	@Column(name = "attached_picture")
 	public String attachedPicture;

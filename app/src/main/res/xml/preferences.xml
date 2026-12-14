@@ -215,7 +215,7 @@
 
     <PreferenceCategory android:title="@string/pref_sms">
         <ListPreference
-            android:defaultValue="PN"
+            android:defaultValue="PENDING"
             android:entries="@array/pref_sms_transaction_statuses"
             android:entryValues="@array/pref_sms_transaction_status_values"
             android:key="sms_transaction_status"

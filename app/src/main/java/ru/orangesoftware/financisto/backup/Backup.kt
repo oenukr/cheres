@@ -56,6 +56,8 @@ object Backup {
         "20100114_1158_alter_accounts_types.sql",
         "20110903_0129_alter_template_splits.sql",
         "20171230_1852_alter_electronic_account_type.sql",
+        "20241024_alter_transaction_status_value.sql",
+        "20261214_2150_alter_transaction_status_values.sql",
     )
 
     @JvmStatic

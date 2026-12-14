@@ -61,6 +61,8 @@ public class PreferencesActivity extends PreferenceActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Normalize legacy "CL"/"RC" values before ListPreference binds its selection and summary.
+        MyPreferences.getSmsTransactionStatus(this);
         addPreferencesFromResource(R.xml.preferences);
 
         PreferenceScreen preferenceScreen = getPreferenceScreen();

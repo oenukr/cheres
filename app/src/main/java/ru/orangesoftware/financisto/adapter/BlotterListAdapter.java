@@ -243,7 +243,7 @@ public class BlotterListAdapter extends ResourceCursorAdapter {
     }
 
     void setIndicatorColor(BlotterViewHolder v, Cursor cursor) {
-        TransactionStatus status = TransactionStatus.valueOf(cursor.getString(BlotterColumns.status.ordinal()));
+        TransactionStatus status = TransactionStatus.fromCode(cursor.getString(BlotterColumns.status.ordinal()));
         v.indicator.setBackgroundColor(colors[status.ordinal()]);
     }
 
