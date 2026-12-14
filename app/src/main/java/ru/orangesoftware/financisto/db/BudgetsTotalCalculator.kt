@@ -16,16 +16,17 @@ import ru.orangesoftware.financisto.model.TotalError
 import ru.orangesoftware.financisto.rates.ExchangeRate
 import ru.orangesoftware.financisto.utils.Logger
 import java.math.BigDecimal
+import kotlin.time.TimeSource
 
 class BudgetsTotalCalculator(
     private val db: DatabaseAdapter,
     private val budgets: List<Budget>,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val logger: Logger = DependenciesHolder().logger,
 ) {
 
-    private val logger: Logger = DependenciesHolder().logger
-
     suspend fun updateBudgets(mainDispatcher: CoroutineDispatcher? = null) {
-        val t0 = System.currentTimeMillis()
+        val startTime = timeSource.markNow()
         try {
             val categories: Map<Long, Category> = MyEntity.asMap(db.getCategoriesList(true))
             val projects: Map<Long, Project> = MyEntity.asMap(db.getAllProjectsList(true))
@@ -49,8 +50,7 @@ class BudgetsTotalCalculator(
                 }
             }
         } finally {
-            val t1 = System.currentTimeMillis()
-            logger.d("BUDGET UPDATE", "${t1 - t0}ms")
+            logger.d("BUDGET UPDATE", "${startTime.elapsedNow().inWholeMilliseconds}ms")
         }
     }
 
@@ -66,7 +66,7 @@ class BudgetsTotalCalculator(
     }
 
     fun calculateTotalInHomeCurrency(): Total {
-        val t0 = System.currentTimeMillis()
+        val startTime = timeSource.markNow()
         try {
             var amount = BigDecimal.ZERO
             var balance = BigDecimal.ZERO
@@ -87,8 +87,7 @@ class BudgetsTotalCalculator(
             total.balance = balance.toLong()
             return total
         } finally {
-            val t1 = System.currentTimeMillis()
-            logger.d("BUDGET TOTALS", "${t1 - t0}ms")
+            logger.d("BUDGET TOTALS", "${startTime.elapsedNow().inWholeMilliseconds}ms")
         }
     }
 

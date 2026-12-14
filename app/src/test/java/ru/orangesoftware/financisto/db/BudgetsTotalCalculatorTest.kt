@@ -20,13 +20,17 @@ import ru.orangesoftware.financisto.model.Budget
 import ru.orangesoftware.financisto.model.Category
 import ru.orangesoftware.financisto.model.Currency
 import ru.orangesoftware.financisto.model.Project
+import ru.orangesoftware.financisto.rates.ExchangeRateProvider
 import ru.orangesoftware.financisto.test.AccountBuilder
 import ru.orangesoftware.financisto.test.CategoryBuilder
 import ru.orangesoftware.financisto.test.CurrencyBuilder
 import ru.orangesoftware.financisto.test.DateTime
 import ru.orangesoftware.financisto.test.RateBuilder
 import ru.orangesoftware.financisto.test.TransactionBuilder
+import ru.orangesoftware.financisto.utils.Logger
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 
 class BudgetsTotalCalculatorTest : AbstractDbTest() {
 
@@ -287,6 +291,184 @@ class BudgetsTotalCalculatorTest : AbstractDbTest() {
         assertTrue(homeTotal.isError)
         assertNotNull(homeTotal.error)
         assertEquals(foreignCurrency.id, homeTotal.error?.currency?.id)
+    }
+
+    @Test
+    fun updateBudgets_logsElapsedDurationFromTimeSource() = runBlocking {
+        val catA = requireNotNull(categoriesMap["A"])
+        val budget = createBudget(
+            currency = homeCurrency,
+            amount = 1000L,
+            categories = catA.id.toString(),
+            projects = null,
+        )
+        val timeSource = TestTimeSource()
+        val logger = RecordingLogger()
+        val timedDb = object : DatabaseAdapter(context) {
+            override fun getCategoriesList(includeNoCategory: Boolean): List<Category> =
+                db.getCategoriesList(includeNoCategory)
+
+            override fun getAllProjectsList(includeNoProject: Boolean): ArrayList<Project> =
+                db.getAllProjectsList(includeNoProject)
+
+            override fun fetchBudgetBalance(
+                categories: Map<Long, Category>?,
+                projects: Map<Long, Project>?,
+                b: Budget?,
+            ): Long {
+                timeSource += 37.milliseconds
+                return db.fetchBudgetBalance(categories, projects, b)
+            }
+        }
+
+        val calculator = BudgetsTotalCalculator(timedDb, listOf(budget), timeSource, logger)
+        calculator.updateBudgets()
+
+        assertEquals(listOf("BUDGET UPDATE" to listOf<Any?>("37ms")), logger.debugLogs)
+    }
+
+    @Test
+    fun updateBudgets_whenCancelled_stillLogsElapsedDuration() = runBlocking {
+        val catA = requireNotNull(categoriesMap["A"])
+        val budget1 = createBudget(
+            currency = homeCurrency,
+            amount = 1000L,
+            categories = catA.id.toString(),
+            projects = null,
+        )
+        val budget2 = createBudget(
+            currency = homeCurrency,
+            amount = 2000L,
+            categories = catA.id.toString(),
+            projects = null,
+        )
+        val job = Job()
+        val timeSource = TestTimeSource()
+        val logger = RecordingLogger()
+        val cancellingDb = object : DatabaseAdapter(context) {
+            override fun getCategoriesList(includeNoCategory: Boolean): List<Category> =
+                db.getCategoriesList(includeNoCategory)
+
+            override fun getAllProjectsList(includeNoProject: Boolean): ArrayList<Project> =
+                db.getAllProjectsList(includeNoProject)
+
+            override fun fetchBudgetBalance(
+                categories: Map<Long, Category>?,
+                projects: Map<Long, Project>?,
+                b: Budget?,
+            ): Long {
+                val balance = db.fetchBudgetBalance(categories, projects, b)
+                if (b === budget1) {
+                    timeSource += 19.milliseconds
+                    job.cancel()
+                }
+                return balance
+            }
+        }
+        val calculator = BudgetsTotalCalculator(cancellingDb, listOf(budget1, budget2), timeSource, logger)
+
+        try {
+            withContext(job + Dispatchers.Unconfined) {
+                calculator.updateBudgets()
+            }
+            fail("Expected CancellationException to be thrown")
+        } catch (expected: CancellationException) {
+            assertEquals(listOf("BUDGET UPDATE" to listOf<Any?>("19ms")), logger.debugLogs)
+        }
+    }
+
+    @Test
+    fun calculateTotalInHomeCurrency_logsElapsedDurationFromTimeSource() {
+        RateBuilder.withDb(db)
+            .from(foreignCurrency)
+            .to(homeCurrency)
+            .at(DateTime.date(2011, 4, 1))
+            .rate(2.0f)
+            .create()
+
+        val catA = requireNotNull(categoriesMap["A"])
+        val bHome = createBudget(
+            currency = homeCurrency,
+            amount = 1000L,
+            categories = catA.id.toString(),
+            projects = null,
+        )
+        val bForeign = createBudget(
+            currency = foreignCurrency,
+            amount = 500L,
+            categories = catA.id.toString(),
+            projects = null,
+        )
+        bHome.spent = -200L
+        bForeign.spent = -100L
+
+        val timeSource = TestTimeSource()
+        val logger = RecordingLogger()
+        val timedDb = object : DatabaseAdapter(context) {
+            override fun getLatestRates(): ExchangeRateProvider {
+                timeSource += 25.milliseconds
+                return db.latestRates
+            }
+
+            override fun getHomeCurrency(): Currency = db.homeCurrency
+        }
+
+        val calculator = BudgetsTotalCalculator(timedDb, listOf(bHome, bForeign), timeSource, logger)
+        val homeTotal = calculator.calculateTotalInHomeCurrency()
+
+        assertFalse(homeTotal.isError)
+        assertEquals(-400L, homeTotal.amount)
+        assertEquals(1600L, homeTotal.balance)
+        assertEquals(listOf("BUDGET TOTALS" to listOf<Any?>("25ms")), logger.debugLogs)
+    }
+
+    @Test
+    fun calculateTotalInHomeCurrency_whenRateMissing_stillLogsElapsedDuration() {
+        val catA = requireNotNull(categoriesMap["A"])
+        val bForeign = createBudget(
+            currency = foreignCurrency,
+            amount = 500L,
+            categories = catA.id.toString(),
+            projects = null,
+        )
+        bForeign.spent = -100L
+
+        val timeSource = TestTimeSource()
+        val logger = RecordingLogger()
+        val timedDb = object : DatabaseAdapter(context) {
+            override fun getLatestRates(): ExchangeRateProvider {
+                timeSource += 14.milliseconds
+                return db.latestRates
+            }
+
+            override fun getHomeCurrency(): Currency = db.homeCurrency
+        }
+
+        val calculator = BudgetsTotalCalculator(timedDb, listOf(bForeign), timeSource, logger)
+        val homeTotal = calculator.calculateTotalInHomeCurrency()
+
+        assertTrue(homeTotal.isError)
+        assertEquals(listOf("BUDGET TOTALS" to listOf<Any?>("14ms")), logger.debugLogs)
+    }
+
+    private class RecordingLogger : Logger {
+        val debugLogs = mutableListOf<Pair<String?, List<Any?>>>()
+
+        override fun e(message: String?, vararg args: Any?) = Unit
+
+        override fun e(t: Throwable?, message: String?, vararg args: Any?) = Unit
+
+        override fun d(message: String?, vararg args: Any?) {
+            debugLogs.add(message to args.toList())
+        }
+
+        override fun i(message: String?, vararg args: Any?) = Unit
+
+        override fun i(t: Throwable?, message: String?, vararg args: Any?) = Unit
+
+        override fun w(message: String?, vararg args: Any?) = Unit
+
+        override fun w(t: Throwable?, message: String?, vararg args: Any?) = Unit
     }
 
     private fun createBudget(
