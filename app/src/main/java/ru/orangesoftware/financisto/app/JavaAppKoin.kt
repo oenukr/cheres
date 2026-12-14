@@ -34,7 +34,7 @@ import ru.orangesoftware.financisto.activity.PlannerViewModel
 import ru.orangesoftware.financisto.appfunctions.AppFunctionDatabase
 import ru.orangesoftware.financisto.appstate.AiDraftSessionKey
 import ru.orangesoftware.financisto.appstate.AppStateSyncController
-import ru.orangesoftware.financisto.bus.GreenRobotBus
+import ru.orangesoftware.financisto.bus.MainTabEventBus
 import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.db.DatabaseHelper
 import ru.orangesoftware.financisto.export.drive.GoogleDriveClient
@@ -76,8 +76,8 @@ val storage = module {
     single { PreferencesStore(androidContext(), get(), get()) }
 }
 
-val eventBus = module {
-    singleOf(::GreenRobotBus) { bind<GreenRobotBus>() }
+val appEvents = module {
+    singleOf(::MainTabEventBus) { bind<MainTabEventBus>() }
 }
 
 val remoteStorage = module {
@@ -164,7 +164,7 @@ val transactionPortsModule = module {
 
 val modules = listOf(
     storage,
-    eventBus,
+    appEvents,
     remoteStorage,
     database,
     logger,
@@ -201,8 +201,9 @@ fun start(myApplication: Application) {
 // Dependency holder
 class DependenciesHolder : KoinComponent {
     val preferencesStore: PreferencesStore by inject()
-    val greenRobotBus: GreenRobotBus by inject()
+    val mainTabEventBus: MainTabEventBus by inject()
     val googleDriveClient: GoogleDriveClient by inject()
+    val ioDispatcher: CoroutineDispatcher by inject()
     val databaseAdapter: DatabaseAdapter by inject()
     val databaseHelper: DatabaseHelper by inject()
     val httpClientWrapper: HttpClientWrapper by inject()

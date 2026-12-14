@@ -192,7 +192,6 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.client.logging)
     implementation(libs.okio)
-    implementation(libs.eventbus)
     implementation(libs.materialdatetimepicker)
     implementation(libs.commons.io)
     implementation(libs.glide)

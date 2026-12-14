@@ -22,7 +22,7 @@ import ru.orangesoftware.financisto.adapter.AccountListAdapter2
 import ru.orangesoftware.financisto.app.DependenciesHolder
 import ru.orangesoftware.financisto.blotter.BlotterFilter
 import ru.orangesoftware.financisto.blotter.TotalCalculationTask
-import ru.orangesoftware.financisto.bus.SwitchToMenuTabEvent
+import ru.orangesoftware.financisto.bus.MainTabEvent
 import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.dialog.AccountInfoDialog
 import ru.orangesoftware.financisto.filter.Criteria
@@ -88,7 +88,7 @@ class AccountListActivity : AbstractListActivity(R.layout.account_list) {
     private fun handlePopupMenu(id: Int) {
         when (id) {
             R.id.backup -> MenuListItem.MENU_BACKUP.call(this)
-            R.id.go_to_menu -> DependenciesHolder().greenRobotBus.post(SwitchToMenuTabEvent())
+            R.id.go_to_menu -> DependenciesHolder().mainTabEventBus.emit(MainTabEvent.SwitchToMenuTab)
         }
     }
 

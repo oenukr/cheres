@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.app.DependenciesHolder
-import ru.orangesoftware.financisto.bus.RefreshCurrentTab
+import ru.orangesoftware.financisto.bus.MainTabEvent
 import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.export.Export.uploadBackupFileToDropbox
 import ru.orangesoftware.financisto.utils.Logger
@@ -239,7 +239,7 @@ abstract class ImportExportAsyncTask @JvmOverloads constructor(
     }
 
     private fun handleSuccess(result: Any?) {
-        DependenciesHolder().greenRobotBus.post(RefreshCurrentTab())
+        DependenciesHolder().mainTabEventBus.emit(MainTabEvent.RefreshCurrentTab)
         listener?.onCompleted(result)
 
         val activity = context

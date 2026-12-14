@@ -11,19 +11,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import ru.orangesoftware.financisto.R
-import ru.orangesoftware.financisto.app.DependenciesHolder
 import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.export.ImportExportAsyncTask
 import ru.orangesoftware.financisto.export.ImportExportException
-import ru.orangesoftware.financisto.export.drive.DropboxFileList
 
 @Suppress("DEPRECATION")
-class DropboxListFilesTask @JvmOverloads constructor(
+open class DropboxListFilesTask @JvmOverloads constructor(
     context: Activity,
     dialog: ProgressDialog?,
     coroutineScope: CoroutineScope? = null,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val onFilesListed: ((Array<String>) -> Unit)? = null,
 ) : ImportExportAsyncTask(context, dialog, coroutineScope, ioDispatcher, mainDispatcher) {
 
     init {
@@ -33,7 +32,7 @@ class DropboxListFilesTask @JvmOverloads constructor(
             val files = (result as? Array<String>)
                 ?: (result as? List<String>)?.toTypedArray()
                 ?: emptyArray()
-            DependenciesHolder().greenRobotBus.post(DropboxFileList(files))
+            onFilesListed?.invoke(files)
         }
     }
 

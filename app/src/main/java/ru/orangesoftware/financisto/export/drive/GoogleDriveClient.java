@@ -19,9 +19,6 @@ import com.google.android.gms.drive.query.Filters;
 import com.google.android.gms.drive.query.Query;
 import com.google.android.gms.drive.query.SearchableField;
 
-import org.greenrobot.eventbus.Subscribe;
-import org.greenrobot.eventbus.ThreadMode;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,7 +28,6 @@ import java.util.concurrent.TimeUnit;
 import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.app.DependenciesHolder;
 import ru.orangesoftware.financisto.backup.DatabaseExport;
-import ru.orangesoftware.financisto.bus.GreenRobotBus;
 import ru.orangesoftware.financisto.db.DatabaseAdapter;
 import ru.orangesoftware.financisto.export.Export;
 import ru.orangesoftware.financisto.export.ImportExportException;
@@ -43,18 +39,12 @@ public class GoogleDriveClient {
 
     private DependenciesHolder dependencies = new DependenciesHolder();
 
-    GreenRobotBus bus = dependencies.getGreenRobotBus();
-
     DatabaseAdapter db = dependencies.getDatabaseAdapter();
 
     private GoogleApiClient googleApiClient;
 
     public GoogleDriveClient(Context context) {
         this.context = context.getApplicationContext();
-    }
-
-    public void init() {
-        bus.register(this);
     }
 
     private ConnectionResult connect() throws ImportExportException {
@@ -80,8 +70,7 @@ public class GoogleDriveClient {
         }
     }
 
-    @Subscribe(threadMode = ThreadMode.BACKGROUND)
-    public void doBackup(DoDriveBackup event) {
+    public GoogleDriveResult doBackup() {
         DatabaseExport export = new DatabaseExport(context, db.db(), true);
         try {
             String targetFolder = getDriveFolderName();
@@ -92,20 +81,19 @@ public class GoogleDriveClient {
                 byte[] bytes = export.generateBackupBytes();
                 Status status = createFile(folder, fileName, bytes);
                 if (status.isSuccess()) {
-                    handleSuccess(fileName);
+                    return handleSuccess(fileName);
                 } else {
-                    handleFailure(status);
+                    return handleFailure(status);
                 }
             } else {
-                handleConnectionResult(connectionResult);
+                return handleConnectionResult(connectionResult);
             }
         } catch (Exception e) {
-            handleError(e);
+            return handleError(e);
         }
     }
 
-    @Subscribe(threadMode = ThreadMode.BACKGROUND)
-    public void listFiles(DoDriveListFiles event) {
+    public GoogleDriveResult listFiles() {
         try {
             String targetFolder = getDriveFolderName();
             ConnectionResult connectionResult = connect();
@@ -120,43 +108,43 @@ public class GoogleDriveClient {
                 DriveApi.MetadataBufferResult metadataBufferResult = folder.queryChildren(googleApiClient, query).await();
                 if (metadataBufferResult.getStatus().isSuccess()) {
                     List<DriveFileInfo> driveFiles = fetchFiles(metadataBufferResult);
-                    handleSuccess(driveFiles);
+                    return handleSuccess(driveFiles);
                 } else {
-                    handleFailure(metadataBufferResult.getStatus());
+                    return handleFailure(metadataBufferResult.getStatus());
                 }
             } else {
-                handleConnectionResult(connectionResult);
+                return handleConnectionResult(connectionResult);
             }
         } catch (Exception e) {
-            handleError(e);
+            return handleError(e);
         }
     }
 
-//    @Subscribe(threadMode = ThreadMode.BACKGROUND)
-//    public void doRestore(DoDriveRestore event) {
+    public GoogleDriveResult doRestore(DriveFileInfo selectedDriveFile) {
+        return new GoogleDriveResult.Error("Google Drive restore is not implemented");
 //        try {
 //            ConnectionResult connectionResult = connect();
 //            if (connectionResult.isSuccess()) {
-//                DriveFile file = DriveApi.getFile(googleApiClient, event.selectedDriveFile.driveId);
+//                DriveFile file = DriveApi.getFile(googleApiClient, selectedDriveFile.driveId);
 //                DriveApi.DriveContentsResult contentsResult = file.open(googleApiClient, DriveFile.MODE_READ_ONLY, null).await();
 //                if (contentsResult.getStatus().isSuccess()) {
 //                    DriveContents contents = contentsResult.getDriveContents();
 //                    try {
 //                        DatabaseImport.createFromGoogleDriveBackup(context, db, contents).importDatabase();
-//                        bus.post(new DriveRestoreSuccess());
+//                        return GoogleDriveResult.RestoreSuccess.INSTANCE;
 //                    } finally {
 //                        contents.discard(googleApiClient);
 //                    }
 //                } else {
-//                    handleFailure(contentsResult.getStatus());
+//                    return handleFailure(contentsResult.getStatus());
 //                }
 //            } else {
-//                handleConnectionResult(connectionResult);
+//                return handleConnectionResult(connectionResult);
 //            }
 //        } catch (Exception e) {
-//            handleError(e);
+//            return handleError(e);
 //        }
-//    }
+    }
 
     private List<DriveFileInfo> fetchFiles(DriveApi.MetadataBufferResult metadataBufferResult) {
         List<DriveFileInfo> files = new ArrayList<>();
@@ -247,29 +235,29 @@ public class GoogleDriveClient {
         }
     }
 
-    private void handleConnectionResult(ConnectionResult connectionResult) {
-        bus.post(new DriveConnectionFailed(connectionResult));
+    private GoogleDriveResult handleConnectionResult(ConnectionResult connectionResult) {
+        return new GoogleDriveResult.ConnectionFailed(connectionResult);
     }
 
-    private void handleError(Exception e) {
+    private GoogleDriveResult handleError(Exception e) {
         if (e instanceof ImportExportException) {
             ImportExportException importExportException = (ImportExportException) e;
-            bus.post(new DriveBackupError(context.getString(importExportException.getErrorResId())));
+            return new GoogleDriveResult.Error(context.getString(importExportException.getErrorResId()));
         } else {
-            bus.post(new DriveBackupError(e.getMessage()));
+            return new GoogleDriveResult.Error(e.getMessage());
         }
     }
 
-    private void handleFailure(Status status) {
-        bus.post(new DriveBackupFailure(status));
+    private GoogleDriveResult handleFailure(Status status) {
+        return new GoogleDriveResult.BackupFailure(status);
     }
 
-    private void handleSuccess(String fileName) {
-        bus.post(new DriveBackupSuccess(fileName));
+    private GoogleDriveResult handleSuccess(String fileName) {
+        return new GoogleDriveResult.BackupSuccess(fileName);
     }
 
-    private void handleSuccess(List<DriveFileInfo> files) {
-        bus.post(new DriveFileList(files));
+    private GoogleDriveResult handleSuccess(List<DriveFileInfo> files) {
+        return new GoogleDriveResult.FileList(files);
     }
 
 //    public void uploadFile(File file) throws ImportExportException {

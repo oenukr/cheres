@@ -6,14 +6,9 @@ import android.content.Context
 import android.content.res.Configuration
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.stopKoin
-import ru.orangesoftware.financisto.bus.GreenRobotBus
-import ru.orangesoftware.financisto.export.drive.GoogleDriveClient
 import ru.orangesoftware.financisto.utils.MyPreferences
 
 class FinancistoApp : Application() {
-
-    lateinit var bus: GreenRobotBus
-    lateinit var driveClient: GoogleDriveClient
 
     override fun onCreate() {
         init()
@@ -22,9 +17,6 @@ class FinancistoApp : Application() {
 
     fun init() {
         val dependencies = DependenciesHolder()
-        bus = dependencies.greenRobotBus
-        driveClient = dependencies.googleDriveClient
-        bus.register(driveClient)
         dependencies.appStateSyncController.start()
         dependencies.preferencesStore.seedFromLegacyIfNeeded()
     }

@@ -7,30 +7,26 @@ import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.preference.PreferenceManager
-import org.greenrobot.eventbus.Subscribe
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowToast
 import ru.orangesoftware.financisto.R
-import ru.orangesoftware.financisto.app.DependenciesHolder
 import ru.orangesoftware.financisto.db.AbstractDbTest
-import ru.orangesoftware.financisto.export.drive.DoDriveBackup
-import ru.orangesoftware.financisto.export.drive.DoDriveListFiles
-import ru.orangesoftware.financisto.export.drive.DoDriveRestore
-import ru.orangesoftware.financisto.export.drive.DriveBackupError
-import ru.orangesoftware.financisto.export.drive.DriveBackupSuccess
 import ru.orangesoftware.financisto.export.drive.DriveFileInfo
-import ru.orangesoftware.financisto.export.drive.DriveFileList
-import ru.orangesoftware.financisto.export.drive.DriveRestoreSuccess
-import ru.orangesoftware.financisto.export.drive.DropboxFileList
+import ru.orangesoftware.financisto.export.drive.GoogleDriveClient
+import ru.orangesoftware.financisto.export.drive.GoogleDriveResult
 import ru.orangesoftware.financisto.model.Account
 import ru.orangesoftware.financisto.model.Currency
 import ru.orangesoftware.financisto.service.DailyAutoBackupScheduler
@@ -186,32 +182,31 @@ class MenuListActivityTest : AbstractDbTest() {
     }
 
     @Test
-    fun eventBus_startDropboxBackupAndRestore_runsTasks() {
-        val bus = DependenciesHolder().greenRobotBus
+    fun dropboxBackupAndRestore_viaMenuListItem_runsTasks() {
         val controller = Robolectric.buildActivity(MenuListActivity_::class.java).setup()
+        val activity = controller.get()
         ShadowLooper.idleMainLooper()
 
-        bus.post(MenuListActivity.StartDropboxBackup())
+        MenuListItem.DROPBOX_BACKUP.call(activity)
         ShadowLooper.idleMainLooper()
 
         val latestAlert = ShadowAlertDialog.getLatestAlertDialog()
         assertNotNull(latestAlert)
 
-        bus.post(MenuListActivity.StartDropboxRestore())
+        MenuListItem.DROPBOX_RESTORE.call(activity)
         ShadowLooper.idleMainLooper()
 
         controller.destroy()
     }
 
     @Test
-    fun eventBus_doImportFromDropbox_displaysFileListDialog() {
-        val bus = DependenciesHolder().greenRobotBus
+    fun doImportFromDropbox_displaysFileListDialog_andIgnoresWhenDestroyed() {
         val controller = Robolectric.buildActivity(MenuListActivity_::class.java).setup()
         val activity = controller.get()
         ShadowLooper.idleMainLooper()
 
         val backupFiles = arrayOf("backup_file_1.backup", "backup_file_2.backup")
-        bus.post(DropboxFileList(backupFiles))
+        activity.doImportFromDropbox(backupFiles)
         ShadowLooper.idleMainLooper()
 
         val dialog = ShadowAlertDialog.getLatestAlertDialog()
@@ -220,64 +215,62 @@ class MenuListActivityTest : AbstractDbTest() {
         assertEquals(activity.getString(R.string.restore_database_online_dropbox), shadowDialog.title)
 
         controller.destroy()
+        ShadowAlertDialog.reset()
+        activity.doImportFromDropbox(backupFiles)
+        assertNull(ShadowAlertDialog.getLatestAlertDialog())
     }
 
     @Test
-    fun eventBus_googleDriveBackupAndRestore_dispatchesDriveEvents() {
-        val bus = DependenciesHolder().greenRobotBus
-        var driveBackupReceived = false
-        var driveRestoreReceived = false
-
-        val subscriber = object {
-            @Subscribe
-            fun onDriveBackup(ignored: DoDriveBackup) {
-                driveBackupReceived = true
-            }
-
-            @Subscribe
-            fun onDriveListFiles(ignored: DoDriveListFiles) {
-                driveRestoreReceived = true
-            }
-        }
-        bus.register(subscriber)
-
+    fun googleDriveBackupAndRestore_invokesClientAndHandlesResults() {
         val controller = Robolectric.buildActivity(MenuListActivity_::class.java).setup()
+        val activity = controller.get()
+        val driveClient = mock<GoogleDriveClient>()
+        val fileInfo = DriveFileInfo(null, "drive_backup.backup", Date())
+        whenever(driveClient.doBackup()).thenReturn(GoogleDriveResult.BackupSuccess("drive_out.backup"))
+        whenever(driveClient.listFiles()).thenReturn(GoogleDriveResult.FileList(listOf(fileInfo)))
+        activity.googleDriveClient = driveClient
+        activity.ioDispatcher = Dispatchers.Main.immediate
         ShadowLooper.idleMainLooper()
 
         try {
-            bus.post(MenuListActivity.StartDriveBackup())
+            ShadowToast.reset()
+            activity.doGoogleDriveBackup()
             ShadowLooper.idleMainLooper()
-            assertTrue("Expected DoDriveBackup event", driveBackupReceived)
 
-            bus.post(MenuListActivity.StartDriveRestore())
+            verify(driveClient).doBackup()
+            val toast = ShadowToast.getTextOfLatestToast()
+            assertNotNull(toast)
+            assertTrue(requireNotNull(toast).contains("drive_out.backup"))
+
+            activity.doGoogleDriveRestore()
             ShadowLooper.idleMainLooper()
-            assertTrue("Expected DoDriveListFiles event", driveRestoreReceived)
+
+            verify(driveClient).listFiles()
+            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            assertNotNull(dialog)
+            assertEquals(
+                activity.getString(R.string.restore_database_online_google_drive),
+                shadowOf(dialog).title,
+            )
         } finally {
-            bus.unregister(subscriber)
             controller.destroy()
         }
     }
 
     @Test
-    fun eventBus_onDriveList_displaysDialogAndPostsDoDriveRestoreOnConfirm() {
-        val bus = DependenciesHolder().greenRobotBus
-        var receivedRestoreFile: DriveFileInfo? = null
-
-        val subscriber = object {
-            @Subscribe
-            fun onDriveRestore(e: DoDriveRestore) {
-                receivedRestoreFile = e.selectedDriveFile
-            }
-        }
-        bus.register(subscriber)
-
+    fun onDriveList_displaysDialogAndCallsDoRestoreOnConfirm() {
         val controller = Robolectric.buildActivity(MenuListActivity_::class.java).setup()
         val activity = controller.get()
+        val driveClient = mock<GoogleDriveClient>()
+        val fileInfo = DriveFileInfo(null, "drive_backup.backup", Date())
+        whenever(driveClient.doRestore(fileInfo)).thenReturn(GoogleDriveResult.RestoreSuccess)
+        activity.googleDriveClient = driveClient
+        activity.ioDispatcher = Dispatchers.Main.immediate
         ShadowLooper.idleMainLooper()
 
         try {
-            val fileInfo = DriveFileInfo(null, "drive_backup.backup", Date())
-            bus.post(DriveFileList(listOf(fileInfo)))
+            ShadowToast.reset()
+            activity.onDriveList(listOf(fileInfo))
             ShadowLooper.idleMainLooper()
 
             val dialog = ShadowAlertDialog.getLatestAlertDialog()
@@ -289,10 +282,9 @@ class MenuListActivityTest : AbstractDbTest() {
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             ShadowLooper.idleMainLooper()
 
-            assertNotNull(receivedRestoreFile)
-            assertEquals("drive_backup.backup", receivedRestoreFile?.title)
+            verify(driveClient).doRestore(fileInfo)
+            assertEquals(activity.getString(R.string.restore_database_success), ShadowToast.getTextOfLatestToast())
         } finally {
-            bus.unregister(subscriber)
             controller.destroy()
         }
     }
@@ -303,17 +295,17 @@ class MenuListActivityTest : AbstractDbTest() {
         val activity = controller.get()
         ShadowLooper.idleMainLooper()
 
-        activity.onDriveBackupSuccess(DriveBackupSuccess("my_backup_123.backup"))
+        activity.handleDriveResult(GoogleDriveResult.BackupSuccess("my_backup_123.backup"))
         var toast = ShadowToast.getTextOfLatestToast()
         assertNotNull(toast)
         assertTrue(requireNotNull(toast).contains("my_backup_123.backup"))
 
-        activity.onDriveRestoreSuccess(DriveRestoreSuccess())
+        activity.handleDriveResult(GoogleDriveResult.RestoreSuccess)
         toast = ShadowToast.getTextOfLatestToast()
         assertNotNull(toast)
         assertEquals(activity.getString(R.string.restore_database_success), toast)
 
-        activity.onDriveBackupError(DriveBackupError("network_timeout"))
+        activity.handleDriveResult(GoogleDriveResult.Error("network_timeout"))
         toast = ShadowToast.getTextOfLatestToast()
         assertNotNull(toast)
         assertTrue(requireNotNull(toast).contains("network_timeout"))
@@ -327,20 +319,12 @@ class MenuListActivityTest : AbstractDbTest() {
     }
 
     @Test
-    fun lifecycle_pauseAndResume_managesPinAndEventBus() {
-        val bus = DependenciesHolder().greenRobotBus
+    fun lifecycle_pauseAndResume_runsCleanly() {
         val controller = Robolectric.buildActivity(MenuListActivity_::class.java).setup()
-        val activity = controller.get()
         ShadowLooper.idleMainLooper()
 
-        assertTrue(bus.bus.isRegistered(activity))
-
         controller.pause()
-        assertFalse(bus.bus.isRegistered(activity))
-
         controller.resume()
-        assertTrue(bus.bus.isRegistered(activity))
-
         controller.destroy()
     }
 }
