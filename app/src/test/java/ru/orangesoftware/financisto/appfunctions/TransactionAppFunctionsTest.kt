@@ -702,6 +702,198 @@ class TransactionAppFunctionsTest {
     }
 }
 
+class ReceiptGroupingAndSplitAppFunctionsTest {
+
+    private val db: AppFunctionDatabase = mock()
+    private lateinit var appFunctions: TransactionAppFunctions
+
+    @Before
+    fun setUp() {
+        ensureBundleEmptyInitialized()
+        stopKoin()
+        startKoin { modules(module { single { db } }) }
+        appFunctions = TransactionAppFunctionService()
+        setupDefaultFixtures(db)
+    }
+
+    @After
+    fun tearDown() {
+        stopKoin()
+    }
+
+    @Test
+    fun testPrepareReceiptLineItemsDoNotFallbackToMerchantAccountOrTopLevelCategoryQuery() {
+        runBlocking {
+            val prep = appFunctions.prepareReceiptTransaction(
+                merchantName = "Starbucks",
+                accountQuery = "Card",
+                categoryQuery = "Food",
+                lineItems = listOf(
+                    ReceiptLineItem(description = "Bananas", amount = 4.50),
+                    ReceiptLineItem(description = "Shampoo", amount = 8.00),
+                ),
+            )
+            assertNull(prep.suggestedCategory)
+            assertFalse(prep.isSplitTransaction)
+            assertEquals("NONE", prep.categoryConfidence)
+            assertTrue(prep.requiresCategoryConfirmation)
+            assertEquals(2, prep.suggestedSplits.size)
+            assertNull(prep.suggestedSplits[0].category)
+            assertEquals("NONE", prep.suggestedSplits[0].categoryConfidence)
+            assertEquals(4.50, prep.suggestedSplits[0].amount ?: 0.0, 0.001)
+            assertEquals("Bananas", prep.suggestedSplits[0].note)
+            assertNull(prep.suggestedSplits[1].category)
+            assertEquals("NONE", prep.suggestedSplits[1].categoryConfidence)
+            assertEquals(8.00, prep.suggestedSplits[1].amount ?: 0.0, 0.001)
+            assertEquals("Shampoo", prep.suggestedSplits[1].note)
+        }
+    }
+
+    @Test
+    fun testPrepareReceiptMixedMatchedAndUnmatchedItemsRequiresConfirmation() {
+        runBlocking {
+            val prep = appFunctions.prepareReceiptTransaction(
+                merchantName = "Starbucks",
+                accountQuery = "Card",
+                lineItems = listOf(
+                    ReceiptLineItem(description = "Milk", amount = 3.50),
+                    ReceiptLineItem(description = "Shampoo", amount = 8.00),
+                ),
+            )
+            assertNull(prep.suggestedCategory)
+            assertFalse(prep.isSplitTransaction)
+            assertEquals("NONE", prep.categoryConfidence)
+            assertTrue(prep.requiresCategoryConfirmation)
+            assertEquals(2, prep.suggestedSplits.size)
+            assertEquals("Food > Groceries", prep.suggestedSplits[0].category?.fullPath)
+            assertEquals("Milk", prep.suggestedSplits[0].note)
+            assertNull(prep.suggestedSplits[1].category)
+            assertEquals("Shampoo", prep.suggestedSplits[1].note)
+        }
+    }
+
+    @Test
+    fun testPrepareReceiptAllLineItemsMatchingSingleCategoryUsesSingleCategory() {
+        runBlocking {
+            val prep = appFunctions.prepareReceiptTransaction(
+                merchantName = "Starbucks",
+                accountQuery = "Card",
+                lineItems = listOf(
+                    ReceiptLineItem(description = "Milk", amount = 3.50),
+                    ReceiptLineItem(description = "Vegetables", amount = 6.50),
+                ),
+            )
+            assertFalse(prep.isSplitTransaction)
+            assertEquals("Food > Groceries", prep.suggestedCategory?.fullPath)
+            assertEquals("MEDIUM", prep.categoryConfidence)
+            assertFalse(prep.requiresCategoryConfirmation)
+            assertEquals(1, prep.suggestedSplits.size)
+            assertEquals("Food > Groceries", prep.suggestedSplits[0].category?.fullPath)
+            assertEquals(10.00, prep.suggestedSplits[0].amount ?: 0.0, 0.001)
+            assertEquals("Milk, Vegetables", prep.suggestedSplits[0].note)
+        }
+    }
+
+    @Test
+    fun testPrepareReceiptMultipleCategoriesPlusUnmatchedItemMarksSplitAndPreservesUnmatched() {
+        runBlocking {
+            val prep = appFunctions.prepareReceiptTransaction(
+                merchantName = "Target",
+                accountQuery = "Card",
+                lineItems = listOf(
+                    ReceiptLineItem(description = "Milk", amount = 4.00),
+                    ReceiptLineItem(description = "Birthday gift", amount = 15.00),
+                    ReceiptLineItem(description = "Shampoo", amount = 6.00),
+                ),
+            )
+            assertTrue(prep.isSplitTransaction)
+            assertNull(prep.suggestedCategory)
+            assertEquals("NONE", prep.categoryConfidence)
+            assertTrue(prep.requiresCategoryConfirmation)
+            assertEquals(3, prep.suggestedSplits.size)
+            assertEquals("Food > Groceries", prep.suggestedSplits[0].category?.fullPath)
+            assertEquals("Gifts", prep.suggestedSplits[1].category?.fullPath)
+            assertNull(prep.suggestedSplits[2].category)
+            assertEquals("Shampoo", prep.suggestedSplits[2].note)
+            assertEquals(6.00, prep.suggestedSplits[2].amount ?: 0.0, 0.001)
+        }
+    }
+
+    @Test
+    fun testOpenDraftCollapsesSingleCategorySplitsIntoSingleCategoryTransaction() {
+        runBlocking {
+            appFunctions.openDraft(
+                amount = 10.00,
+                accountName = "Cash",
+                note = "Weekly run",
+                splits = listOf(
+                    TransactionSplitInput(amount = 4.00, categoryName = "Food > Groceries", note = "Milk"),
+                    TransactionSplitInput(amount = 6.00, categoryName = "Food > Groceries", note = "Bread"),
+                ),
+            )
+            appFunctions.openDraft(
+                amount = 10.00,
+                accountName = "Cash",
+                note = " ",
+                splits = listOf(
+                    TransactionSplitInput(amount = 4.00, categoryName = "Food > Groceries", note = "Milk"),
+                    TransactionSplitInput(amount = 6.00, categoryName = "Food > Groceries", note = "Milk"),
+                ),
+            )
+            val drafts = captureDrafts(db, count = 2)
+            assertEquals(11L, drafts[0].categoryId)
+            assertTrue(drafts[0].splits.isEmpty())
+            assertEquals(-1000L, drafts[0].amount)
+            assertEquals("Weekly run: Milk, Bread", drafts[0].note)
+
+            assertEquals(11L, drafts[1].categoryId)
+            assertTrue(drafts[1].splits.isEmpty())
+            assertEquals(-1000L, drafts[1].amount)
+            assertEquals("Milk", drafts[1].note)
+        }
+    }
+
+    @Test
+    fun testOpenDraftGathersSameCategorySplitsAndPreservesFirstSeenOrder() {
+        runBlocking {
+            val expectedSplits = listOf(
+                TransactionSplit(categoryId = 11L, amount = -1000L, note = "Milk, Bread"),
+                TransactionSplit(categoryId = 30L, amount = -1500L, note = "Gift"),
+            )
+            appFunctions.openDraft(
+                amount = 25.00,
+                accountName = "Card",
+                note = "Store checkout",
+                splits = listOf(
+                    TransactionSplitInput(amount = 4.00, categoryName = "Food > Groceries", note = "Milk"),
+                    TransactionSplitInput(amount = 15.00, categoryName = "Gifts", note = "Gift"),
+                    TransactionSplitInput(amount = 6.00, categoryName = "Food > Groceries", note = "Bread"),
+                ),
+            )
+            val draft = captureDraft(db)
+            assertEquals(-1L, draft.categoryId)
+            assertEquals(-2500L, draft.amount)
+            assertEquals(expectedSplits, draft.splits)
+        }
+    }
+
+    @Test
+    fun testOpenDraftSplitWithoutCategoryNameRejectsPayeeOrAccountFallback() {
+        assertThrows(AppFunctionElementNotFoundException::class.java) {
+            runBlocking {
+                appFunctions.openDraft(
+                    amount = 12.00,
+                    accountName = "Card",
+                    payeeName = "Starbucks",
+                    splits = listOf(
+                        TransactionSplitInput(amount = 12.00, categoryName = null, note = "Shampoo"),
+                    ),
+                )
+            }
+        }
+    }
+}
+
 class CategoryClassifierAndDatabaseAdapterTest {
 
     @Test

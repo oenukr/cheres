@@ -37,20 +37,25 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
     private val clock: Clock by lazy { getKoin().getOrNull<Clock>() ?: Clock.System }
 
     /**
-     * Classifies receipt details or line items against existing categories and resolves candidate accounts.
+     * Classifies every receipt entry against existing categories and resolves candidate accounts.
      *
-     * If [lineItems] are provided and classify into multiple distinct categories, groups them into
-     * [ReceiptTransactionPreparation.suggestedSplits] and sets [ReceiptTransactionPreparation.isSplitTransaction]
-     * to true. If [receiptDateTime] is null and [receiptImageUri] is provided, extracts the date and time
+     * For itemized receipts, always pass every purchased entry in [lineItems]. Each entry is classified
+     * independently without falling back to a single retailer, payee, or account category. Matched entries
+     * are gathered by category in [ReceiptTransactionPreparation.suggestedSplits], and unmatched entries are
+     * preserved individually with a null category so you can map them semantically against
+     * [ReceiptTransactionPreparation.candidateCategories]. Only when every entry matches the same single
+     * category is [ReceiptTransactionPreparation.suggestedCategory] set for a single-category transaction;
+     * when entries match two or more distinct categories, [ReceiptTransactionPreparation.isSplitTransaction]
+     * is true. If [receiptDateTime] is null and [receiptImageUri] is provided, extracts the date and time
      * from the image EXIF metadata when available.
      *
      * @param merchantName Merchant or payee name extracted from the receipt (e.g. "Whole Foods").
-     * @param receiptItems Summary of purchased items or receipt text used for single-category classification.
-     * @param lineItems Individual receipt line items or item groups used to detect and classify split categories.
+     * @param receiptItems Summary of purchased items used only when [lineItems] is empty.
+     * @param lineItems All individual receipt entries used to classify, group, and detect split categories.
      * @param accountQuery Optional account name hint to match against active accounts (e.g. "Cash", "Main Card").
      * @param categoryQuery Optional category name hint in the user's category language (e.g. "Groceries", "Продукти").
-     * Categories may be user-defined in any language; map receipt items semantically to
-     * [ReceiptTransactionPreparation.candidateCategories].
+     * Ignored when [lineItems] is non-empty. Categories may be user-defined in any language; map every
+     * receipt item semantically to [ReceiptTransactionPreparation.candidateCategories].
      * @param receiptDateTime Date and time extracted from the receipt, if available.
      * @param receiptImageUri URI of the receipt photo used for EXIF date fallback when [receiptDateTime] is null.
      * @param isIncome True for an income receipt, false or null for an expense receipt.
@@ -118,8 +123,10 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
      *
      * Resolves accounts, categories or splits, payee, date, and optional receipt attachment without writing
      * to the Financisto database yet. If [toAccountName] or [toAccountId] is provided, prepares a transfer
-     * from the source account to that destination account. If [splits] is non-empty, prepares a split
-     * transaction across multiple existing categories. Otherwise, prepares a single-category expense or income.
+     * from the source account to that destination account. If [splits] is non-empty, resolves each entry's
+     * category, gathers entries sharing the same category by summing amounts, and creates a split transaction
+     * when two or more distinct categories remain; if all entries resolve to a single category, collapses the
+     * draft into a single-category expense or income. Otherwise, prepares a single-category expense or income.
      *
      * @param amount Non-zero transaction amount with at most 2 decimal places (e.g. 15.50).
      * @param accountName Optional name of an existing active source account (e.g. "Cash"). Used when [accountId]
@@ -135,7 +142,8 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
      * Must be null when [splits] is non-empty.
      * @param transactionDateTime Optional transaction date and time. Defaults to EXIF or current date and time.
      * @param receiptImageUri Optional URI of a receipt photo to stage and attach to the transaction draft.
-     * @param splits Optional list of category splits for multi-category transactions whose amounts sum to [amount].
+     * @param splits Optional list of receipt entries or category splits whose amounts sum to [amount]. Entries
+     * resolving to the same category are gathered together, and collapse to a single category when all match one.
      * @param accountId Optional unique ID of an existing active source account from [AccountOption.id]. Takes
      * precedence over [accountName] and disambiguates duplicate or similar account names.
      * @param toAccountId Optional unique ID of an existing active destination account from [AccountOption.id] for
@@ -190,10 +198,8 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
             totalCents = amountInCents,
             catalog = catalog,
             payeeName = payeeName,
-            account = account,
             isIncome = isIncomeTransaction,
         )
-        val (payeeId, resolvedPayeeName) = resolvePayeeWithoutCreate(payeeName, catalog.payees)
         val attachedPictureFileName = receiptImageUri?.let(db::saveReceiptPicture)
         val resolvedDateTime = transactionDateTime ?: receiptImageUri?.let(db::extractReceiptImageDateTime)
         val epochMillis = resolvedDateTime
@@ -201,24 +207,22 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
             ?.toInstant()
             ?.toEpochMilli()
             ?: clock.now().toEpochMilliseconds()
-        val signMultiplier = if (toAccount == null && isIncomeTransaction) 1L else -1L
-        val isSplit = resolvedSplits.isNotEmpty()
-        val draftId = Uuid.random().toString()
-        val draft = AppFunctionTransactionDraft(
-            draftId = draftId,
-            fromAccountId = account.id,
-            toAccountId = toAccount?.id,
-            categoryId = if (isSplit) SPLIT_CATEGORY_ID else (resolvedCategory?.id ?: 0L),
-            payeeId = payeeId,
-            payeeName = resolvedPayeeName,
-            amount = signMultiplier * amountInCents,
-            toAmount = toAccount?.takeIf { isSameCurrency(account, it) }?.let { amountInCents },
-            isIncome = toAccount == null && isIncomeTransaction,
-            note = note.orEmpty(),
-            dateTime = epochMillis,
-            attachedPicture = attachedPictureFileName,
-            splits = resolvedSplits.map { it.first },
-            receiptAttachFailed = receiptImageUri != null && attachedPictureFileName == null,
+        val draft = buildAppFunctionDraft(
+            draftId = Uuid.random().toString(),
+            account = account,
+            toAccount = toAccount,
+            resolvedCategory = resolvedCategory,
+            resolvedSplits = resolvedSplits,
+            payee = resolvePayeeWithoutCreate(payeeName, catalog.payees),
+            amountInCents = amountInCents,
+            isIncome = isIncomeTransaction,
+            note = note,
+            attachment = DraftAttachment(
+                dateTime = epochMillis,
+                attachedPicture = attachedPictureFileName,
+                receiptAttachFailed = receiptImageUri != null && attachedPictureFileName == null,
+            ),
+            splitCategoryId = SPLIT_CATEGORY_ID,
         )
         db.createTransactionReviewPendingIntent(draft)
     }
@@ -244,16 +248,22 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
         matchedAccount: AccountInfo?,
         isIncome: Boolean,
     ): ReceiptCategoryResolution {
-        val splitResult = lineItems.takeIf { it.isNotEmpty() }?.let { items ->
-            CategoryClassifier.classifyLineItems(
+        if (lineItems.isNotEmpty()) {
+            val splitResult = CategoryClassifier.classifyLineItems(
                 categories = catalog.categories,
                 payees = catalog.payees,
-                lineItems = items,
+                lineItems = lineItems,
                 merchantName = merchantName,
-                matchedAccount = matchedAccount,
                 isIncome = isIncome,
-                fallbackCategoryQuery = categoryQuery,
                 history = catalog.history,
+            )
+            return ReceiptCategoryResolution(
+                isSplit = splitResult.isSplitTransaction,
+                confidence = splitResult.overallConfidence,
+                suggestedCategory = splitResult.overallCategory?.let {
+                    CategoryOption(it.id, it.title, it.fullPath, it.isIncome)
+                },
+                suggestedSplits = splitResult.suggestedSplits,
             )
         }
         val singleResult = CategoryClassifier.classify(
@@ -266,18 +276,13 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
             isIncome = isIncome,
             history = catalog.history,
         )
-        val isSplit = splitResult?.isSplitTransaction == true
-        val matchedCategory = if (isSplit) null else (splitResult?.overallCategory ?: singleResult.category)
-        val confidence = when {
-            isSplit -> splitResult.overallConfidence
-            splitResult?.overallCategory != null -> splitResult.overallConfidence
-            else -> singleResult.confidence
-        }
         return ReceiptCategoryResolution(
-            isSplit = isSplit,
-            confidence = confidence,
-            suggestedCategory = matchedCategory?.let { CategoryOption(it.id, it.title, it.fullPath, it.isIncome) },
-            suggestedSplits = splitResult?.suggestedSplits.orEmpty(),
+            isSplit = false,
+            confidence = singleResult.confidence,
+            suggestedCategory = singleResult.category?.let {
+                CategoryOption(it.id, it.title, it.fullPath, it.isIncome)
+            },
+            suggestedSplits = emptyList(),
         )
     }
 
@@ -350,15 +355,14 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
         totalCents: Long,
         catalog: ClassificationCatalog,
         payeeName: String?,
-        account: AccountInfo,
         isIncome: Boolean,
-    ): List<Pair<TransactionSplit, CategoryInfo>> {
+    ): List<TransactionSplit> {
         if (splits.isEmpty()) return emptyList()
         val adjustedCentsList = validateSplitAmounts(splits, totalCents)
         val signMultiplier = if (isIncome) 1L else -1L
         val availableCategories = catalog.categories.joinToString(", ") { it.fullPath }.ifEmpty { "none" }
 
-        return splits.mapIndexed { index, split ->
+        val resolvedEntries = splits.mapIndexed { index, split ->
             val resolvedCategory = if (!split.categoryName.isNullOrBlank()) {
                 CategoryClassifier.findCategoryMatch(catalog.categories, split.categoryName, isIncome)
             } else {
@@ -368,9 +372,10 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
                     categoryQuery = null,
                     merchantName = payeeName,
                     receiptItems = split.note,
-                    matchedAccount = account,
+                    matchedAccount = null,
                     isIncome = isIncome,
                     history = catalog.history,
+                    allowMerchantAndAccountFallback = false,
                 ).category
             } ?: throw AppFunctionElementNotFoundException(
                 "Split category '${split.categoryName ?: split.note.orEmpty()}' not found. " +
@@ -380,8 +385,9 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
                 categoryId = resolvedCategory.id,
                 amount = signMultiplier * adjustedCentsList[index],
                 note = split.note.orEmpty(),
-            ) to resolvedCategory
+            )
         }
+        return groupSplitsByCategory(resolvedEntries)
     }
 
     private fun validateSplitAmounts(splits: List<TransactionSplitInput>, totalCents: Long): List<Long> {
@@ -465,12 +471,12 @@ data class CategoryOption(
     val isIncome: Boolean,
 )
 
-/** An individual item or item group extracted from a receipt for category or split classification. */
+/** An individual entry extracted from a receipt for category classification and grouping. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class ReceiptLineItem(
-    /** Description of the purchased item or group of items (e.g. "Milk and bread", "Birthday gift"). */
+    /** Description of the purchased item or entry (e.g. "Milk and bread", "Birthday gift"). */
     val description: String,
-    /** Optional positive amount with at most 2 decimal places for this item or group (e.g. 25.00). */
+    /** Optional positive amount with at most 2 decimal places for this item or entry (e.g. 25.00). */
     val amount: Double? = null,
     /**
      * Optional category name or path hint in the user's category language (e.g. "Groceries", "Продукти", "Gifts").
@@ -486,27 +492,27 @@ data class ReceiptLineItem(
     val categoryHint: String? = null,
 )
 
-/** A suggested category split for a multi-category receipt transaction. */
+/** A category group or unmatched receipt entry returned for split detection. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class SuggestedSplit(
-    /** The matched existing category for this split, or null if unmatched. */
+    /** The matched existing category for this group, or null if unmatched and needing semantic mapping. */
     val category: CategoryOption?,
-    /** Confidence level of this split's category match: "HIGH", "MEDIUM", "LOW", or "NONE". */
+    /** Confidence level of this entry's category match: "HIGH", "MEDIUM", "LOW", or "NONE". */
     val categoryConfidence: String,
-    /** Total amount summed for this split category, or null if item amounts were not provided. */
+    /** Total amount summed for this category group, or null if item amounts were not provided. */
     val amount: Double?,
-    /** Combined description of the receipt items in this split. */
+    /** Combined description of the receipt entries in this group. */
     val note: String,
 )
 
-/** Input for a single split part when creating a split transaction across multiple categories. */
+/** Input for a receipt entry or category split when preparing a transaction draft. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class TransactionSplitInput(
-    /** Positive amount with at most 2 decimal places allocated to this split category (must be at least 0.01). */
+    /** Positive amount with at most 2 decimal places allocated to this entry or split (must be at least 0.01). */
     val amount: Double,
-    /** Existing category name or full path for this split (e.g. "Food > Groceries", "Gifts"). */
+    /** Existing category name or full path for this entry (e.g. "Food > Groceries", "Gifts"). */
     val categoryName: String? = null,
-    /** Optional note or item description for this split part. */
+    /** Optional note or item description for this entry. */
     val note: String? = null,
 )
 
@@ -517,13 +523,13 @@ data class ReceiptTransactionPreparation(
     val matchedAccount: AccountOption?,
     /** Active accounts available to record the transaction. */
     val candidateAccounts: List<AccountOption>,
-    /** Best-matching existing category for a single-category transaction, or null when split or unmatched. */
+    /** Best-matching existing category only when all receipt entries fall into one category, or null otherwise. */
     val suggestedCategory: CategoryOption?,
     /** Overall confidence level of the category classification: "HIGH", "MEDIUM", "LOW", or "NONE". */
     val categoryConfidence: String,
-    /** True when lineItems classify into multiple distinct existing categories in the same checkout. */
+    /** True when lineItems match two or more distinct existing categories in the same checkout. */
     val isSplitTransaction: Boolean,
-    /** Suggested category splits when lineItems are provided. */
+    /** Gathered category groups and any unmatched entries when lineItems are provided. */
     val suggestedSplits: List<SuggestedSplit>,
     /** Existing categories matching the transaction type (expense or income). */
     val candidateCategories: List<CategoryOption>,
@@ -536,6 +542,82 @@ data class ReceiptTransactionPreparation(
     /** True when categoryConfidence is "LOW" or "NONE" or when isSplitTransaction is true. */
     val requiresCategoryConfirmation: Boolean,
 )
+
+private data class DraftAttachment(
+    val dateTime: Long,
+    val attachedPicture: String?,
+    val receiptAttachFailed: Boolean,
+)
+
+private fun buildAppFunctionDraft(
+    draftId: String,
+    account: AccountInfo,
+    toAccount: AccountInfo?,
+    resolvedCategory: CategoryInfo?,
+    resolvedSplits: List<TransactionSplit>,
+    payee: Pair<Long?, String?>,
+    amountInCents: Long,
+    isIncome: Boolean,
+    note: String?,
+    attachment: DraftAttachment,
+    splitCategoryId: Long,
+): AppFunctionTransactionDraft {
+    val isExpenseOrTransfer = toAccount != null || !isIncome
+    val signMultiplier = if (isExpenseOrTransfer) -1L else 1L
+    val isSplit = resolvedSplits.size >= 2
+    val collapsedSingleSplit = resolvedSplits.singleOrNull()
+    return AppFunctionTransactionDraft(
+        draftId = draftId,
+        fromAccountId = account.id,
+        toAccountId = toAccount?.id,
+        categoryId = when {
+            isSplit -> splitCategoryId
+            collapsedSingleSplit != null -> collapsedSingleSplit.categoryId
+            else -> resolvedCategory?.id ?: 0L
+        },
+        payeeId = payee.first,
+        payeeName = payee.second,
+        amount = signMultiplier * amountInCents,
+        toAmount = toAccount?.takeIf { isSameCurrency(account, it) }?.let { amountInCents },
+        isIncome = toAccount == null && isIncome,
+        note = resolveCollapsedNote(note, collapsedSingleSplit),
+        dateTime = attachment.dateTime,
+        attachedPicture = attachment.attachedPicture,
+        splits = if (isSplit) resolvedSplits else emptyList(),
+        receiptAttachFailed = attachment.receiptAttachFailed,
+    )
+}
+
+private fun resolveCollapsedNote(parentNote: String?, collapsedSingleSplit: TransactionSplit?): String {
+    if (collapsedSingleSplit == null) return parentNote.orEmpty()
+    val trimmedParent = parentNote?.trim().orEmpty()
+    val trimmedSplit = collapsedSingleSplit.note.trim()
+    return when {
+        trimmedParent.isEmpty() -> trimmedSplit
+        trimmedSplit.isEmpty() || trimmedParent.equals(trimmedSplit, ignoreCase = true) -> trimmedParent
+        else -> "$trimmedParent: $trimmedSplit"
+    }
+}
+
+private fun groupSplitsByCategory(splits: List<TransactionSplit>): List<TransactionSplit> {
+    val grouped = LinkedHashMap<Long, MutableList<Pair<Long, String>>>()
+    for (split in splits) {
+        grouped.getOrPut(split.categoryId) { mutableListOf() }.add(split.amount to split.note)
+    }
+    return grouped.map { (categoryId, entries) ->
+        val summedAmount = entries.sumOf { it.first }
+        val combinedNote = entries
+            .map { it.second.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .joinToString(", ")
+        TransactionSplit(
+            categoryId = categoryId,
+            amount = summedAmount,
+            note = combinedNote,
+        )
+    }
+}
 
 // Map exceptions outside withContext so AppFunctionException never crosses a dispatcher boundary
 // under JVM stack-trace recovery (kotlinx-coroutines calls getMethod, linking absent extension types).
