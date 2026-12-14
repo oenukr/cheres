@@ -5,8 +5,9 @@ import android.view.View
 import android.widget.ImageButton
 import android.widget.ListView
 import android.widget.TextView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import org.greenrobot.eventbus.Subscribe
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -17,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowLooper
 import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.app.DependenciesHolder
-import ru.orangesoftware.financisto.bus.SwitchToMenuTabEvent
+import ru.orangesoftware.financisto.bus.MainTabEvent
 import ru.orangesoftware.financisto.db.AbstractDbTest
 import ru.orangesoftware.financisto.model.Account
 import ru.orangesoftware.financisto.model.Currency
@@ -178,14 +179,12 @@ class AccountListActivityTest : AbstractDbTest() {
             .commit()
 
         var eventReceived = false
-        val bus = DependenciesHolder().greenRobotBus
-        val subscriber = object {
-            @Subscribe
-            fun onSwitchToMenu(ignored: SwitchToMenuTabEvent) {
+        val bus = DependenciesHolder().mainTabEventBus
+        val job = bus.collectIn(CoroutineScope(Dispatchers.Main.immediate)) { event ->
+            if (event is MainTabEvent.SwitchToMenuTab) {
                 eventReceived = true
             }
         }
-        bus.register(subscriber)
 
         val controller = Robolectric.buildActivity(AccountListActivity::class.java).setup()
         val activity = controller.get()
@@ -202,9 +201,9 @@ class AccountListActivityTest : AbstractDbTest() {
             method.isAccessible = true
             method.invoke(activity, R.id.go_to_menu)
 
-            assertTrue("Expected SwitchToMenuTabEvent to be dispatched", eventReceived)
+            assertTrue("Expected MainTabEvent.SwitchToMenuTab to be dispatched", eventReceived)
         } finally {
-            bus.unregister(subscriber)
+            job.cancel()
             controller.destroy()
         }
     }

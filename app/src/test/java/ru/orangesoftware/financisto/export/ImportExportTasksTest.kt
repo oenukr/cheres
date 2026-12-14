@@ -5,7 +5,10 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.ProgressDialog
 import android.content.Context
-import org.greenrobot.eventbus.Subscribe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -20,7 +23,7 @@ import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowToast
 import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.app.DependenciesHolder
-import ru.orangesoftware.financisto.bus.RefreshCurrentTab
+import ru.orangesoftware.financisto.bus.MainTabEvent
 import ru.orangesoftware.financisto.db.AbstractDbTest
 import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.export.csv.CsvExportOptions
@@ -124,14 +127,12 @@ class ImportExportTasksTest : AbstractDbTest() {
         var listenerResult: Any? = null
         var refreshEventReceived = false
 
-        val bus = DependenciesHolder().greenRobotBus
-        val subscriber = object {
-            @Subscribe
-            fun onRefresh(ignored: RefreshCurrentTab) {
+        val bus = DependenciesHolder().mainTabEventBus
+        val job = bus.collectIn(CoroutineScope(Dispatchers.Main.immediate)) { event ->
+            if (event is MainTabEvent.RefreshCurrentTab) {
                 refreshEventReceived = true
             }
         }
-        bus.register(subscriber)
 
         try {
             val task = ConcreteTestTask(activity, progressDialog) { _, workerDb ->
@@ -153,7 +154,7 @@ class ImportExportTasksTest : AbstractDbTest() {
             val toast = ShadowToast.getTextOfLatestToast()
             assertTrue(toast?.contains("SuccessMessage: TestResult123") == true)
         } finally {
-            bus.unregister(subscriber)
+            job.cancel()
         }
     }
 
@@ -459,5 +460,27 @@ class ImportExportTasksTest : AbstractDbTest() {
         val shadowAlert = shadowOf(requireNotNull(alert))
         assertTrue(shadowAlert.message.contains(activity.getString(R.string.dropbox_error)))
         assertNull(task.callGetSuccessMessage(emptyArray<String>()))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun dropboxListFilesTask_whenFilesListed_invokesCallback() {
+        val dispatcher = UnconfinedTestDispatcher()
+        var listedFiles: Array<String>? = null
+        val task = object : DropboxListFilesTask(
+            context = activity,
+            dialog = progressDialog,
+            ioDispatcher = dispatcher,
+            mainDispatcher = dispatcher,
+            onFilesListed = { files -> listedFiles = files },
+        ) {
+            override suspend fun executeWork(vararg params: String?): Any =
+                arrayOf("a.backup", "b.backup")
+        }
+
+        task.execute()
+        task.get()
+
+        assertEquals(listOf("a.backup", "b.backup"), listedFiles?.toList())
     }
 }

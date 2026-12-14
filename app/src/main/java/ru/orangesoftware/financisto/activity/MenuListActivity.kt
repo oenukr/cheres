@@ -11,26 +11,22 @@ import android.widget.ListAdapter
 import android.widget.ListView
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GooglePlayServicesUtil
-import org.greenrobot.eventbus.Subscribe
-import org.greenrobot.eventbus.ThreadMode
+import com.google.android.gms.common.api.Status
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.adapter.SummaryEntityListAdapter
 import ru.orangesoftware.financisto.app.DependenciesHolder
-import ru.orangesoftware.financisto.bus.GreenRobotBus
 import ru.orangesoftware.financisto.export.csv.CsvExportOptions
 import ru.orangesoftware.financisto.export.csv.CsvImportOptions
-import ru.orangesoftware.financisto.export.drive.DoDriveBackup
-import ru.orangesoftware.financisto.export.drive.DoDriveListFiles
-import ru.orangesoftware.financisto.export.drive.DoDriveRestore
-import ru.orangesoftware.financisto.export.drive.DriveBackupError
-import ru.orangesoftware.financisto.export.drive.DriveBackupFailure
-import ru.orangesoftware.financisto.export.drive.DriveBackupSuccess
-import ru.orangesoftware.financisto.export.drive.DriveConnectionFailed
 import ru.orangesoftware.financisto.export.drive.DriveFileInfo
-import ru.orangesoftware.financisto.export.drive.DriveFileList
-import ru.orangesoftware.financisto.export.drive.DriveRestoreSuccess
-import ru.orangesoftware.financisto.export.drive.DropboxFileList
+import ru.orangesoftware.financisto.export.drive.GoogleDriveClient
+import ru.orangesoftware.financisto.export.drive.GoogleDriveResult
 import ru.orangesoftware.financisto.export.dropbox.DropboxBackupTask
 import ru.orangesoftware.financisto.export.dropbox.DropboxListFilesTask
 import ru.orangesoftware.financisto.export.dropbox.DropboxRestoreTask
@@ -41,10 +37,11 @@ import ru.orangesoftware.financisto.utils.MyPreferences
 import ru.orangesoftware.financisto.utils.PinProtection
 import ru.orangesoftware.financisto.utils.SummaryEntityEnum
 
-@Suppress("TooManyFunctions", "DEPRECATION", "UNUSED_PARAMETER")
+@Suppress("TooManyFunctions", "DEPRECATION")
 open class MenuListActivity : FragmentActivity() {
 
-    private val bus: GreenRobotBus = DependenciesHolder().greenRobotBus
+    internal var googleDriveClient: GoogleDriveClient = DependenciesHolder().googleDriveClient
+    internal var ioDispatcher: CoroutineDispatcher = DependenciesHolder().ioDispatcher
     private var progressDialog: ProgressDialog? = null
     private val dropboxProgressDialogs: MutableList<ProgressDialog> = mutableListOf()
 
@@ -135,13 +132,11 @@ open class MenuListActivity : FragmentActivity() {
     override fun onPause() {
         super.onPause()
         PinProtection.lock(this)
-        bus.unregister(this)
     }
 
     override fun onResume() {
         super.onResume()
         PinProtection.unlock(this)
-        bus.register(this)
     }
 
     override fun onDestroy() {
@@ -192,22 +187,42 @@ open class MenuListActivity : FragmentActivity() {
 
     // google drive
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun doGoogleDriveBackup(e: StartDriveBackup) {
+    private fun runDriveOperation(operation: () -> GoogleDriveResult) {
+        lifecycleScope.launch {
+            val result = withContext(ioDispatcher) {
+                ensureActive()
+                operation()
+            }
+            if (!isFinishing && !isDestroyed) {
+                handleDriveResult(result)
+            }
+        }
+    }
+
+    internal fun handleDriveResult(result: GoogleDriveResult) {
+        when (result) {
+            is GoogleDriveResult.FileList -> onDriveList(result.files)
+            is GoogleDriveResult.ConnectionFailed -> onDriveConnectionFailed(result.connectionResult)
+            is GoogleDriveResult.BackupFailure -> onDriveBackupFailed(result.status)
+            is GoogleDriveResult.BackupSuccess -> onDriveBackupSuccess(result.fileName)
+            is GoogleDriveResult.RestoreSuccess -> onDriveRestoreSuccess()
+            is GoogleDriveResult.Error -> onDriveBackupError(result.message)
+        }
+    }
+
+    fun doGoogleDriveBackup() {
         progressDialog = ProgressDialog.show(this, null, getString(R.string.backup_database_gdocs_inprogress), true)
-        bus.post(DoDriveBackup())
+        runDriveOperation { googleDriveClient.doBackup() }
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun doGoogleDriveRestore(e: StartDriveRestore) {
+    fun doGoogleDriveRestore() {
         progressDialog = ProgressDialog.show(this, null, getString(R.string.google_drive_loading_files), true)
-        bus.post(DoDriveListFiles())
+        runDriveOperation { googleDriveClient.listFiles() }
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun onDriveList(event: DriveFileList) {
+    fun onDriveList(files: List<DriveFileInfo>) {
         dismissProgressDialog()
-        val files = event.files ?: return
+        if (isFinishing || isDestroyed) return
         val fileNames: Array<CharSequence?> = getFileNames(files)
         var selectedDriveFile: DriveFileInfo? = null
         AlertDialog.Builder(this)
@@ -220,7 +235,7 @@ open class MenuListActivity : FragmentActivity() {
                         getString(R.string.google_drive_restore_in_progress),
                         true,
                     )
-                    bus.post(DoDriveRestore(file))
+                    runDriveOperation { googleDriveClient.doRestore(file) }
                 }
             }
             .setSingleChoiceItems(fileNames, -1) { _, which ->
@@ -234,58 +249,51 @@ open class MenuListActivity : FragmentActivity() {
     private fun getFileNames(files: List<DriveFileInfo>): Array<CharSequence?> =
         Array(files.size) { i -> files[i].title }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun onDriveConnectionFailed(event: DriveConnectionFailed) {
+    fun onDriveConnectionFailed(connectionResult: ConnectionResult) {
         dismissProgressDialog()
-        val connectionResult = event.connectionResult
         if (connectionResult.hasResolution()) {
             try {
                 connectionResult.startResolutionForResult(this, RESOLVE_CONNECTION_REQUEST_CODE)
             } catch (e: IntentSender.SendIntentException) {
-                onDriveBackupError(DriveBackupError(e.message))
+                onDriveBackupError(e.message)
             }
         } else {
             GooglePlayServicesUtil.getErrorDialog(connectionResult.errorCode, this, 0)?.show()
         }
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun onDriveBackupFailed(event: DriveBackupFailure) {
+    fun onDriveBackupFailed(status: Status) {
         dismissProgressDialog()
-        val status = event.status
         if (status.hasResolution()) {
             try {
                 status.startResolutionForResult(this, RESOLVE_CONNECTION_REQUEST_CODE)
             } catch (e: IntentSender.SendIntentException) {
-                onDriveBackupError(DriveBackupError(e.message))
+                onDriveBackupError(e.message)
             }
         } else {
             GooglePlayServicesUtil.getErrorDialog(status.statusCode, this, 0)?.show()
         }
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun onDriveBackupSuccess(event: DriveBackupSuccess) {
+    fun onDriveBackupSuccess(fileName: String) {
         dismissProgressDialog()
         Toast.makeText(
             this,
-            getString(R.string.google_drive_backup_success, event.fileName),
+            getString(R.string.google_drive_backup_success, fileName),
             Toast.LENGTH_LONG,
         ).show()
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun onDriveRestoreSuccess(event: DriveRestoreSuccess) {
+    fun onDriveRestoreSuccess() {
         dismissProgressDialog()
         Toast.makeText(this, R.string.restore_database_success, Toast.LENGTH_LONG).show()
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun onDriveBackupError(event: DriveBackupError) {
+    fun onDriveBackupError(message: String?) {
         dismissProgressDialog()
         Toast.makeText(
             this,
-            getString(R.string.google_drive_connection_failed, event.message),
+            getString(R.string.google_drive_connection_failed, message),
             Toast.LENGTH_LONG,
         ).show()
     }
@@ -298,9 +306,8 @@ open class MenuListActivity : FragmentActivity() {
 
     // dropbox
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun doImportFromDropbox(event: DropboxFileList) {
-        val backupFiles = event.files ?: return
+    fun doImportFromDropbox(backupFiles: Array<String>) {
+        if (isFinishing || isDestroyed) return
         val items: Array<CharSequence?> = Array(backupFiles.size) { i -> backupFiles[i] }
         var selectedDropboxFile: String? = null
         dismissDropboxSelectionDialog()
@@ -328,26 +335,19 @@ open class MenuListActivity : FragmentActivity() {
             .show()
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun doDropboxBackup(e: StartDropboxBackup) {
+    fun doDropboxBackup() {
         val d = trackDropboxDialog(
             ProgressDialog.show(this, null, getString(R.string.backup_database_dropbox_inprogress), true),
         )
         DropboxBackupTask(this, d).execute()
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    fun doDropboxRestore(e: StartDropboxRestore) {
+    fun doDropboxRestore() {
         val d = trackDropboxDialog(
             ProgressDialog.show(this, null, getString(R.string.dropbox_loading_files), true),
         )
-        DropboxListFilesTask(this, d).execute()
+        DropboxListFilesTask(this, d, onFilesListed = ::doImportFromDropbox).execute()
     }
-
-    class StartDropboxBackup
-    class StartDropboxRestore
-    class StartDriveBackup
-    class StartDriveRestore
 
     companion object {
         const val RESOLVE_CONNECTION_REQUEST_CODE: Int = 1

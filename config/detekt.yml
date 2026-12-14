@@ -263,6 +263,8 @@ style:
         reason: 'Use Koin for dependency injection.'
       - value: 'jakarta.inject.*'
         reason: 'Use Koin for dependency injection.'
+      - value: 'org.greenrobot.eventbus.*'
+        reason: 'Use Kotlin Coroutines SharedFlow or direct callbacks instead of legacy EventBus.'
   MagicNumber:
     active: true
     excludes:

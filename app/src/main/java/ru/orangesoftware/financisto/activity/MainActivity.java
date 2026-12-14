@@ -16,14 +16,12 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
-import org.greenrobot.eventbus.Subscribe;
-import org.greenrobot.eventbus.ThreadMode;
-
+import kotlinx.coroutines.CoroutineScope;
+import kotlinx.coroutines.Job;
 import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.app.DependenciesHolder;
-import ru.orangesoftware.financisto.bus.GreenRobotBus;
-import ru.orangesoftware.financisto.bus.RefreshCurrentTab;
-import ru.orangesoftware.financisto.bus.SwitchToMenuTabEvent;
+import ru.orangesoftware.financisto.bus.MainTabEvent;
+import ru.orangesoftware.financisto.bus.MainTabEventBus;
 import ru.orangesoftware.financisto.db.DatabaseAdapter;
 import ru.orangesoftware.financisto.db.DatabaseHelper;
 import ru.orangesoftware.financisto.dialog.WebViewDialog;
@@ -37,7 +35,9 @@ public class MainActivity extends TabActivity implements TabHost.OnTabChangeList
 
     private final Logger logger = new DependenciesHolder().getLogger();
 
-    private final GreenRobotBus greenRobotBus = new DependenciesHolder().getGreenRobotBus();
+    private final MainTabEventBus mainTabEventBus = new DependenciesHolder().getMainTabEventBus();
+    private final CoroutineScope applicationScope = new DependenciesHolder().getApplicationScope();
+    private Job mainTabEventsJob;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -68,20 +68,21 @@ public class MainActivity extends TabActivity implements TabHost.OnTabChangeList
 
 
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    public void onSwitchToMenuTab(SwitchToMenuTabEvent event) {
-        getTabHost().setCurrentTabByTag("menu");
-    }
-
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    public void onRefreshCurrentTab(RefreshCurrentTab e) {
-        refreshCurrentTab();
+    private void onMainTabEvent(MainTabEvent event) {
+        if (event instanceof MainTabEvent.SwitchToMenuTab) {
+            getTabHost().setCurrentTabByTag("menu");
+        } else if (event instanceof MainTabEvent.RefreshCurrentTab) {
+            refreshCurrentTab();
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        greenRobotBus.register(this);
+        if (mainTabEventsJob != null) {
+            mainTabEventsJob.cancel(null);
+        }
+        mainTabEventsJob = mainTabEventBus.collectIn(applicationScope, this::onMainTabEvent);
         PinProtection.unlock(this);
         if (PinProtection.isUnlocked()) {
             WebViewDialog.checkVersionAndShowWhatsNewIfNeeded(this);
@@ -92,7 +93,10 @@ public class MainActivity extends TabActivity implements TabHost.OnTabChangeList
     @Override
     protected void onPause() {
         super.onPause();
-        greenRobotBus.unregister(this);
+        if (mainTabEventsJob != null) {
+            mainTabEventsJob.cancel(null);
+            mainTabEventsJob = null;
+        }
         PinProtection.lock(this);
     }
 

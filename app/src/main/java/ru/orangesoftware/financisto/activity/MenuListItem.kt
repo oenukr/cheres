@@ -117,7 +117,7 @@ enum class MenuListItem(
             if (isRequestingPermission(activity, Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
                 return
             }
-            DependenciesHolder().greenRobotBus.post(MenuListActivity.StartDropboxBackup())
+            (activity as? MenuListActivity)?.doDropboxBackup()
         }
     },
     DROPBOX_RESTORE(
@@ -129,7 +129,7 @@ enum class MenuListItem(
             if (isRequestingPermission(activity, Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
                 return
             }
-            DependenciesHolder().greenRobotBus.post(MenuListActivity.StartDropboxRestore())
+            (activity as? MenuListActivity)?.doDropboxRestore()
         }
     },
     MENU_BACKUP_TO(R.string.backup_database_to, R.string.backup_database_to_summary, R.drawable.actionbar_share) {
