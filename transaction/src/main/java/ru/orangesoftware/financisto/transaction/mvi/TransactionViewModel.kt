@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package ru.orangesoftware.financisto.transaction.mvi
 
+import android.os.BadParcelableException
 import android.os.Bundle
 import androidx.appstate.transform.transform
 import androidx.compose.runtime.State
@@ -108,7 +109,7 @@ class TransactionViewModel(
 
     init {
         savedStateHandle.setSavedStateProvider(KEY_TRANSFORM_CONTAINER) { container.saveState() }
-        val persistedLaunchArgs = savedStateHandle.get<TransactionLaunchArgs>(KEY_EFFECTIVE_LAUNCH_ARGS)
+        val persistedLaunchArgs = readSavedOrDiscard<TransactionLaunchArgs>(KEY_EFFECTIVE_LAUNCH_ARGS)
         loadInitialState(persistedLaunchArgs ?: launchArgs, restoreSaved = true)
     }
 
@@ -185,8 +186,8 @@ class TransactionViewModel(
         rateCoordinator.cancel()
         stagingCoordinator.cancelAll()
         externalEntityCoordinator.cancelAll()
-        val restoredForm = if (restoreSaved) savedStateHandle.get<TransactionFormState>(KEY_FORM_STATE) else null
-        val restoredSnap = if (restoreSaved) savedStateHandle.get<TransactionFormState>(KEY_INITIAL_SNAPSHOT) else null
+        val restoredForm = if (restoreSaved) readSavedOrDiscard<TransactionFormState>(KEY_FORM_STATE) else null
+        val restoredSnap = if (restoreSaved) readSavedOrDiscard<TransactionFormState>(KEY_INITIAL_SNAPSHOT) else null
         val effectiveArgs = TransactionLoader.resolveEffectiveLaunchArgs(args, restoredForm)
         currentLaunchArgs = effectiveArgs
         savedStateHandle[KEY_EFFECTIVE_LAUNCH_ARGS] = effectiveArgs
@@ -406,6 +407,35 @@ class TransactionViewModel(
         Snapshot.withMutableSnapshot {
             currentEditorState.value = state
         }
+    }
+
+    private inline fun <reified T : Any> readSavedOrDiscard(key: String): T? = try {
+        val value: Any? = savedStateHandle[key]
+        when {
+            value == null -> null
+            value is T -> value
+            else -> {
+                Timber.w("Discarding incompatible saved state for key=%s (%s)", key, value::class.java.name)
+                savedStateHandle.remove<Any>(key)
+                null
+            }
+        }
+    } catch (e: BadParcelableException) {
+        Timber.w(e, "Discarding unreadable saved state for key=%s", key)
+        savedStateHandle.remove<Any>(key)
+        null
+    } catch (e: IllegalArgumentException) {
+        Timber.w(e, "Discarding invalid saved state for key=%s", key)
+        savedStateHandle.remove<Any>(key)
+        null
+    } catch (e: ClassCastException) {
+        Timber.w(e, "Discarding mismatched saved state for key=%s", key)
+        savedStateHandle.remove<Any>(key)
+        null
+    } catch (e: IllegalStateException) {
+        Timber.w(e, "Discarding corrupted saved state for key=%s", key)
+        savedStateHandle.remove<Any>(key)
+        null
     }
 
     private companion object {

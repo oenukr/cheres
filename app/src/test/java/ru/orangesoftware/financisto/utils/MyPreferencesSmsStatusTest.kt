@@ -51,7 +51,7 @@ class MyPreferencesSmsStatusTest {
     }
 
     @Test
-    fun getSmsTransactionStatus_migratesAllLegacyShortPreferences() {
+    fun getSmsTransactionStatus_parsesAllLegacyShortCodesWithoutMutatingPreferences() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val legacyCases = listOf(
             "RS" to TransactionStatus.RESTORED,
@@ -64,7 +64,7 @@ class MyPreferencesSmsStatusTest {
         legacyCases.forEach { (legacyCode, expectedStatus) ->
             prefs.edit(commit = true) { putString("sms_transaction_status", legacyCode) }
             assertEquals(expectedStatus, MyPreferences.getSmsTransactionStatus(context))
-            assertEquals(expectedStatus.name, prefs.getString("sms_transaction_status", null))
+            assertEquals(legacyCode, prefs.getString("sms_transaction_status", null))
         }
     }
 
@@ -101,17 +101,46 @@ class MyPreferencesSmsStatusTest {
     }
 
     @Test
-    fun preferencesActivity_normalizesLegacySmsStatusBeforeBindingListPreference() {
+    fun preferencesActivity_normalizesAllLegacySmsStatusCodesBeforeBindingListPreference() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        prefs.edit(commit = true) { putString("sms_transaction_status", "CL") }
+        val legacyCases = listOf(
+            "RS" to ("RESTORED" to R.string.transaction_status_restored),
+            "PN" to ("PENDING" to R.string.transaction_status_pending),
+            "UR" to ("UNRECONCILED" to R.string.transaction_status_unreconciled),
+            "CL" to ("CLEARED" to R.string.transaction_status_cleared),
+            "RC" to ("RECONCILED" to R.string.transaction_status_reconciled),
+        )
         PinProtection.pinUnlock(context)
 
+        legacyCases.forEach { (legacyCode, expected) ->
+            val (expectedName, expectedLabelRes) = expected
+            prefs.edit(commit = true) { putString("sms_transaction_status", legacyCode) }
+
+            val activity = Robolectric.buildActivity(PreferencesActivity::class.java).setup().get()
+            val listPreference = activity.preferenceScreen.findPreference("sms_transaction_status") as ListPreference
+
+            assertEquals(expectedName, listPreference.value)
+            assertEquals(context.getString(expectedLabelRes), listPreference.entry?.toString())
+            assertEquals(expectedName, prefs.getString("sms_transaction_status", null))
+        }
+    }
+
+    @Test
+    fun preferencesActivity_andGetter_preserveExplicitCanonicalSelection() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit(commit = true) { putString("sms_transaction_status", "RECONCILED") }
+        PinProtection.pinUnlock(context)
+
+        assertEquals(TransactionStatus.RECONCILED, MyPreferences.getSmsTransactionStatus(context))
         val activity = Robolectric.buildActivity(PreferencesActivity::class.java).setup().get()
         val listPreference = activity.preferenceScreen.findPreference("sms_transaction_status") as ListPreference
 
-        assertEquals("CLEARED", listPreference.value)
-        assertEquals(context.getString(R.string.transaction_status_cleared), listPreference.entry?.toString())
-        assertEquals("CLEARED", prefs.getString("sms_transaction_status", null))
+        assertEquals("RECONCILED", listPreference.value)
+        assertEquals(
+            context.getString(R.string.transaction_status_reconciled),
+            listPreference.entry?.toString(),
+        )
+        assertEquals("RECONCILED", prefs.getString("sms_transaction_status", null))
     }
 
     @Test

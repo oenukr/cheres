@@ -59,4 +59,22 @@ class TransactionStatusOptionSerializationTest {
             assertEquals(option.name, encodedStatus)
         }
     }
+
+    @Test
+    fun fromCode_mapsLegacyCanonicalAndFallbackValues() {
+        assertEquals(TransactionStatusOption.RESTORED, TransactionStatusOption.fromCode("RS"))
+        assertEquals(TransactionStatusOption.PENDING, TransactionStatusOption.fromCode("PN"))
+        assertEquals(TransactionStatusOption.UNRECONCILED, TransactionStatusOption.fromCode("UR"))
+        assertEquals(TransactionStatusOption.CLEARED, TransactionStatusOption.fromCode("CL"))
+        assertEquals(TransactionStatusOption.RECONCILED, TransactionStatusOption.fromCode("RC"))
+        assertEquals(TransactionStatusOption.RESTORED, TransactionStatusOption.fromCode(" RESTORED "))
+        assertEquals(TransactionStatusOption.PENDING, TransactionStatusOption.fromCode("PENDING"))
+        assertEquals(TransactionStatusOption.UNRECONCILED, TransactionStatusOption.fromCode(null))
+        assertEquals(TransactionStatusOption.UNRECONCILED, TransactionStatusOption.fromCode(""))
+        assertEquals(TransactionStatusOption.UNRECONCILED, TransactionStatusOption.fromCode("UNKNOWN"))
+        assertEquals(
+            TransactionStatusOption.PENDING,
+            TransactionStatusOption.fromCode("UNKNOWN", TransactionStatusOption.PENDING),
+        )
+    }
 }

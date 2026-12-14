@@ -3,6 +3,7 @@ package ru.orangesoftware.financisto.transaction.mvi
 
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.TypeParceler
 import ru.orangesoftware.financisto.transaction.domain.TransactionValidator
 import ru.orangesoftware.financisto.transaction.model.AccountOption
 import ru.orangesoftware.financisto.transaction.model.CurrencyOption
@@ -13,8 +14,10 @@ import ru.orangesoftware.financisto.transaction.model.TransactionIds
 import ru.orangesoftware.financisto.transaction.model.TransactionLaunchArgs
 import ru.orangesoftware.financisto.transaction.model.TransactionMode
 import ru.orangesoftware.financisto.transaction.model.TransactionStatusOption
+import ru.orangesoftware.financisto.transaction.model.TransactionStatusOptionParceler
 
 @Parcelize
+@TypeParceler<TransactionStatusOption, TransactionStatusOptionParceler>()
 data class TransactionFormState(
     val existingTransactionId: Long = TransactionIds.UNSAVED_TRANSACTION_ID,
     val aiDraftId: String? = null,
