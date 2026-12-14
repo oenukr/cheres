@@ -844,7 +844,7 @@ class ReceiptGroupingAndSplitAppFunctionsTest {
             assertEquals(11L, drafts[0].categoryId)
             assertTrue(drafts[0].splits.isEmpty())
             assertEquals(-1000L, drafts[0].amount)
-            assertEquals("Weekly run", drafts[0].note)
+            assertEquals("Weekly run: Milk, Bread", drafts[0].note)
 
             assertEquals(11L, drafts[1].categoryId)
             assertTrue(drafts[1].splits.isEmpty())

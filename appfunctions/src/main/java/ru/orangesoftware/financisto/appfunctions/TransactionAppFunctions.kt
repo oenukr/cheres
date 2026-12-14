@@ -580,12 +580,23 @@ private fun buildAppFunctionDraft(
         amount = signMultiplier * amountInCents,
         toAmount = toAccount?.takeIf { isSameCurrency(account, it) }?.let { amountInCents },
         isIncome = toAccount == null && isIncome,
-        note = note?.takeIf { it.isNotBlank() } ?: collapsedSingleSplit?.note.orEmpty(),
+        note = resolveCollapsedNote(note, collapsedSingleSplit),
         dateTime = attachment.dateTime,
         attachedPicture = attachment.attachedPicture,
         splits = if (isSplit) resolvedSplits else emptyList(),
         receiptAttachFailed = attachment.receiptAttachFailed,
     )
+}
+
+private fun resolveCollapsedNote(parentNote: String?, collapsedSingleSplit: TransactionSplit?): String {
+    if (collapsedSingleSplit == null) return parentNote.orEmpty()
+    val trimmedParent = parentNote?.trim().orEmpty()
+    val trimmedSplit = collapsedSingleSplit.note.trim()
+    return when {
+        trimmedParent.isEmpty() -> trimmedSplit
+        trimmedSplit.isEmpty() || trimmedParent.equals(trimmedSplit, ignoreCase = true) -> trimmedParent
+        else -> "$trimmedParent: $trimmedSplit"
+    }
 }
 
 private fun groupSplitsByCategory(splits: List<TransactionSplit>): List<TransactionSplit> {
