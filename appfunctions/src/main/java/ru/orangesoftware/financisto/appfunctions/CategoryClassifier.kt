@@ -8,6 +8,7 @@ import kotlin.math.round
 object CategoryClassifier {
 
     private const val SHORT_QUERY_LENGTH = 2
+    private const val MIN_SPLIT_CATEGORIES = 2
     private const val MEDIUM_QUERY_LENGTH = 4
     private const val LONG_QUERY_LENGTH = 8
     private const val MAX_LEVENSHTEIN_DISTANCE = 3
@@ -31,6 +32,7 @@ object CategoryClassifier {
         matchedAccount: AccountInfo? = null,
         isIncome: Boolean? = null,
         history: List<HistoricalCategorySignal> = emptyList(),
+        allowMerchantAndAccountFallback: Boolean = true,
     ): ClassificationResult {
         val validCategories = categories.filter { it.id > 0L }
         val strictById = HistoryScoreAccumulator.filterStrictCategoriesById(validCategories, isIncome)
@@ -39,24 +41,47 @@ object CategoryClassifier {
         val matchedPayee = merchantName?.let { findBestMatch(payees, it) { payee -> payee.title } }
         val itemTokens = tokenize(receiptItems.orEmpty())
         val merchantTokens = tokenize(merchantName.orEmpty())
-        val payeeCategory = HistoryScoreAccumulator.resolvePayeeCategory(strictById, matchedPayee, history)
 
-        val directOrHistoryMatch = matchByCategoryTokens(candidates, itemTokens, merchantTokens)
+        val itemMatch = matchByCategoryTokens(candidates, itemTokens, merchantTokens)
             ?.let { ClassificationResult(it, CategoryMatchConfidence.HIGH) }
             ?: matchByHistory(candidates, itemTokens, history, matchedPayee?.id)
-            ?: matchByCategoryTokens(candidates, merchantTokens, emptySet())
-                ?.let { ClassificationResult(it, CategoryMatchConfidence.HIGH) }
-            ?: payeeCategory?.let { ClassificationResult(it, CategoryMatchConfidence.HIGH) }
-            ?: matchByHistory(candidates, merchantTokens, history, matchedPayee?.id)
 
-        val accountCategory = strictById[matchedAccount?.lastCategoryId]
+        val fallbackMatch = if (allowMerchantAndAccountFallback && explicitMatch == null && itemMatch == null) {
+            resolveMerchantOrAccountFallback(
+                candidates = candidates,
+                strictById = strictById,
+                matchedPayee = matchedPayee,
+                merchantTokens = merchantTokens,
+                matchedAccount = matchedAccount,
+                history = history,
+            )
+        } else {
+            null
+        }
 
         return when {
             explicitMatch != null -> ClassificationResult(explicitMatch, CategoryMatchConfidence.HIGH)
-            directOrHistoryMatch != null -> directOrHistoryMatch
-            accountCategory != null -> ClassificationResult(accountCategory, CategoryMatchConfidence.LOW)
+            itemMatch != null -> itemMatch
+            fallbackMatch != null -> fallbackMatch
             else -> ClassificationResult(null, CategoryMatchConfidence.NONE)
         }
+    }
+
+    private fun resolveMerchantOrAccountFallback(
+        candidates: List<CategoryInfo>,
+        strictById: Map<Long, CategoryInfo>,
+        matchedPayee: PayeeInfo?,
+        merchantTokens: Set<String>,
+        matchedAccount: AccountInfo?,
+        history: List<HistoricalCategorySignal>,
+    ): ClassificationResult? {
+        val payeeCategory = HistoryScoreAccumulator.resolvePayeeCategory(strictById, matchedPayee, history)
+        val merchantMatch = matchByCategoryTokens(candidates, merchantTokens, emptySet())
+            ?.let { ClassificationResult(it, CategoryMatchConfidence.HIGH) }
+            ?: payeeCategory?.let { ClassificationResult(it, CategoryMatchConfidence.HIGH) }
+            ?: matchByHistory(candidates, merchantTokens, history, matchedPayee?.id)
+        val accountCategory = strictById[matchedAccount?.lastCategoryId]
+        return merchantMatch ?: accountCategory?.let { ClassificationResult(it, CategoryMatchConfidence.LOW) }
     }
 
     fun classifyLineItems(
@@ -64,38 +89,48 @@ object CategoryClassifier {
         payees: List<PayeeInfo>,
         lineItems: List<ReceiptLineItem>,
         merchantName: String? = null,
-        matchedAccount: AccountInfo? = null,
         isIncome: Boolean? = null,
-        fallbackCategoryQuery: String? = null,
         history: List<HistoricalCategorySignal> = emptyList(),
     ): SplitClassificationResult {
-        val grouped = LinkedHashMap<Long?, MutableList<Pair<ReceiptLineItem, ClassificationResult>>>()
+        val groupedByCategory = LinkedHashMap<Long, MutableList<Pair<ReceiptLineItem, ClassificationResult>>>()
+        val unmatchedItems = mutableListOf<Pair<ReceiptLineItem, ClassificationResult>>()
         for (item in lineItems) {
-            val itemQuery = item.categoryHint ?: item.categoryQuery ?: fallbackCategoryQuery
+            val itemQuery = item.categoryHint?.takeIf { it.isNotBlank() }
+                ?: item.categoryQuery?.takeIf { it.isNotBlank() }
             val resolved = classify(
                 categories = categories,
                 payees = payees,
                 categoryQuery = itemQuery,
                 merchantName = merchantName,
                 receiptItems = item.description,
-                matchedAccount = matchedAccount,
+                matchedAccount = null,
                 isIncome = isIncome,
                 history = history,
+                allowMerchantAndAccountFallback = false,
             )
-            grouped.getOrPut(resolved.category?.id) { mutableListOf() }.add(item to resolved)
+            val categoryId = resolved.category?.id
+            if (categoryId != null) {
+                groupedByCategory.getOrPut(categoryId) { mutableListOf() }.add(item to resolved)
+            } else {
+                unmatchedItems.add(item to resolved)
+            }
         }
 
-        val suggestedSplits = grouped.values.map { entries ->
+        val matchedSplits = groupedByCategory.values.map { entries ->
             HistoryScoreAccumulator.buildSuggestedSplit(entries, CENTS_SCALE)
         }
-        val isSplit = suggestedSplits.size >= SHORT_QUERY_LENGTH
+        val unmatchedSplits = unmatchedItems.map { entry ->
+            HistoryScoreAccumulator.buildSuggestedSplit(listOf(entry), CENTS_SCALE)
+        }
+        val suggestedSplits = matchedSplits + unmatchedSplits
+        val isSplit = groupedByCategory.size >= MIN_SPLIT_CATEGORIES
         val overallConfidence = if (suggestedSplits.isEmpty()) {
             CategoryMatchConfidence.NONE
         } else {
             suggestedSplits.minOf { CategoryMatchConfidence.valueOf(it.categoryConfidence) }
         }
-        val singleCategory = if (!isSplit && grouped.size == 1) {
-            grouped.values.first().first().second.category
+        val singleCategory = if (groupedByCategory.size == 1 && unmatchedItems.isEmpty()) {
+            groupedByCategory.values.first().first().second.category
         } else {
             null
         }

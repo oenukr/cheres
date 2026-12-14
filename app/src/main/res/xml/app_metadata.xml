@@ -4,11 +4,13 @@
     appfn:instructions="Personal finance tracker for preparing and confirming expenses, income, transfers, and single-category or split-category receipt transactions across user accounts and categories.
     Operational Patterns:
     - Call 'prepareReceiptTransaction' before 'openDraft' when creating a transaction from a receipt photo or when the target account or category is unspecified.
-    - Categories may be user-defined in any language (such as Ukrainian, German, Polish, or English). Map receipt items semantically to 'candidateCategories' returned by 'prepareReceiptTransaction', and pass category hints in the user's category language when known.
-    - When a receipt contains items from multiple categories (such as groceries and gifts in the same checkout), pass each item or group in 'lineItems' to 'prepareReceiptTransaction' and pass the confirmed 'splits' to 'openDraft'.
+    - For any receipt with itemized entries, ALWAYS extract every purchased entry (description and amount) and pass all of them in 'lineItems' to 'prepareReceiptTransaction'. Do NOT pick a single category from the merchant or retailer name alone, and do NOT pass a single store-wide 'categoryQuery' when 'lineItems' are present.
+    - Categories may be user-defined in any language (such as Ukrainian, German, Polish, or English). Check EVERY receipt entry semantically against 'candidateCategories' returned by 'prepareReceiptTransaction', including any entry returned with 'category' = null in 'suggestedSplits', and map each entry to its best-matching existing category.
+    - Gather entries that match the same category together by summing their amounts. Only when ALL receipt entries fall into a SINGLE category should the whole transaction use that single category ('categoryName' in 'openDraft'); whenever entries fall into two or more distinct categories, pass the gathered categories as 'splits' to 'openDraft'.
     - When 'prepareReceiptTransaction' returns 'requiresAccountSelection' as true or 'requiresCategoryConfirmation' as true, disambiguate the account from 'candidateAccounts' (passing 'accountId' when names are duplicated or similar) and the category or splits from 'candidateCategories' with the user before calling 'openDraft'.
     - Pass 'resolvedDateTime' from 'prepareReceiptTransaction' (or the date extracted from the receipt) as 'transactionDateTime' in 'openDraft', along with 'receiptImageUri' to attach the receipt image.
     - 'openDraft' prepares the transaction without storing it in the database and returns a PendingIntent to open Financisto's confirmation screen for the user to review and tap Save.
     Constraints:
+    - Never assign a whole itemized receipt to a single category based solely on the retailer or store name without checking every line item against 'candidateCategories'.
     - Transactions and splits can only use existing accounts and existing categories returned by the app."
     appfn:displayDescription="@string/app_name" />
