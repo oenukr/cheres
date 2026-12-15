@@ -64,7 +64,7 @@ class CalculatorAndAmountModeTest {
 
     @Test
     fun amountModeReducerFlipsExpenseAndIncomeOnNegativeCalculatorResult() {
-        val expenseState = blankReadyState()
+        val expenseState = openCalculator(blankReadyState(), CalculatorTarget.PRIMARY_AMOUNT)
         val afterNegPrimary = AmountModeReducer.reduce(
             expenseState,
             TransactionIntent.ApplyCalculatorResult(CalculatorTarget.PRIMARY_AMOUNT, -25.0),
@@ -73,19 +73,24 @@ class CalculatorAndAmountModeTest {
         assertEquals(2500L, afterNegPrimary.form.primaryAmountMinor)
 
         val afterSecondNegPrimary = AmountModeReducer.reduce(
-            afterNegPrimary,
+            openCalculator(afterNegPrimary, CalculatorTarget.PRIMARY_AMOUNT),
             TransactionIntent.ApplyCalculatorResult(CalculatorTarget.PRIMARY_AMOUNT, -12.5),
         )
         assertEquals(TransactionMode.EXPENSE, afterSecondNegPrimary.form.mode)
         assertEquals(1250L, afterSecondNegPrimary.form.primaryAmountMinor)
 
-        val dualCurrencyExpense = expenseState.copy(
-            form = expenseState.form.copy(
-                originalCurrencyId = 2L,
-                primaryAmountMinor = 10000L,
-                primaryAmountInput = "100.00",
-            ),
-        )
+        val dualCurrencyExpense = blankReadyState().let { base ->
+            openCalculator(
+                base.copy(
+                    form = base.form.copy(
+                        originalCurrencyId = 2L,
+                        primaryAmountMinor = 10000L,
+                        primaryAmountInput = "100.00",
+                    ),
+                ),
+                CalculatorTarget.SECONDARY_AMOUNT,
+            )
+        }
         val afterNegSecondary = AmountModeReducer.reduce(
             dualCurrencyExpense,
             TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SECONDARY_AMOUNT, -80.0),
@@ -97,9 +102,9 @@ class CalculatorAndAmountModeTest {
     @Test
     fun amountModeReducerPreservesTransferRateZeroAndFlipsSplitSignOnNegativeCalculatorResult() {
         val expenseState = blankReadyState()
-        val transferState = AmountModeReducer.reduce(
-            expenseState,
-            TransactionIntent.SwitchMode(TransactionMode.TRANSFER),
+        val transferState = openCalculator(
+            AmountModeReducer.reduce(expenseState, TransactionIntent.SwitchMode(TransactionMode.TRANSFER)),
+            CalculatorTarget.PRIMARY_AMOUNT,
         )
         val afterNegTransfer = AmountModeReducer.reduce(
             transferState,
@@ -108,8 +113,9 @@ class CalculatorAndAmountModeTest {
         assertEquals(TransactionMode.TRANSFER, afterNegTransfer.form.mode)
         assertEquals(3000L, afterNegTransfer.form.primaryAmountMinor)
 
-        val dualCurrencyExpense = expenseState.copy(
-            form = expenseState.form.copy(originalCurrencyId = 2L),
+        val dualCurrencyExpense = openCalculator(
+            expenseState.copy(form = expenseState.form.copy(originalCurrencyId = 2L)),
+            CalculatorTarget.EXCHANGE_RATE,
         )
         val afterNegRate = AmountModeReducer.reduce(
             dualCurrencyExpense,
@@ -119,17 +125,18 @@ class CalculatorAndAmountModeTest {
         assertEquals(1.25, afterNegRate.form.exchangeRate, 1e-6)
 
         val afterZero = AmountModeReducer.reduce(
-            expenseState,
+            openCalculator(expenseState, CalculatorTarget.PRIMARY_AMOUNT),
             TransactionIntent.ApplyCalculatorResult(CalculatorTarget.PRIMARY_AMOUNT, 0.0),
         )
         assertEquals(TransactionMode.EXPENSE, afterZero.form.mode)
         val afterNegZero = AmountModeReducer.reduce(
-            expenseState,
+            openCalculator(expenseState, CalculatorTarget.PRIMARY_AMOUNT),
             TransactionIntent.ApplyCalculatorResult(CalculatorTarget.PRIMARY_AMOUNT, -0.0),
         )
         assertEquals(TransactionMode.EXPENSE, afterNegZero.form.mode)
 
         var splitState = TransactionReducer.reduce(splitReadyState(), TransactionIntent.OpenEditSplitEditor(-1L))
+        splitState = openCalculator(splitState, CalculatorTarget.SPLIT_AMOUNT, splitLocalId = -1L)
         splitState = AmountModeReducer.reduce(
             splitState,
             TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SPLIT_AMOUNT, -45.0, splitLocalId = -1L),
@@ -139,12 +146,88 @@ class CalculatorAndAmountModeTest {
         assertTrue(editedSplit.isIncome)
 
         val fallbackSplitState = AmountModeReducer.reduce(
-            splitReadyState(),
+            openCalculator(splitReadyState(), CalculatorTarget.SPLIT_AMOUNT, splitLocalId = -1L),
             TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SPLIT_AMOUNT, -35.0, splitLocalId = -1L),
         )
         assertEquals(3500L, fallbackSplitState.form.splits.first().amountMinor)
         assertTrue(fallbackSplitState.form.splits.first().isIncome)
     }
+
+    @Test
+    fun applyCalculatorResultIgnoresDuplicateOrUnopenedCalculatorResults() {
+        val unopened = blankReadyState()
+        assertEquals(
+            unopened,
+            AmountModeReducer.reduce(
+                unopened,
+                TransactionIntent.ApplyCalculatorResult(CalculatorTarget.PRIMARY_AMOUNT, -25.0),
+            ),
+        )
+
+        val openedPrimary = openCalculator(unopened, CalculatorTarget.PRIMARY_AMOUNT)
+        val mismatchTarget = AmountModeReducer.reduce(
+            openedPrimary,
+            TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SECONDARY_AMOUNT, -25.0),
+        )
+        assertEquals(openedPrimary, mismatchTarget)
+
+        val firstPrimary = AmountModeReducer.reduce(
+            openedPrimary,
+            TransactionIntent.ApplyCalculatorResult(CalculatorTarget.PRIMARY_AMOUNT, -25.0),
+        )
+        assertEquals(TransactionMode.INCOME, firstPrimary.form.mode)
+        assertEquals(2500L, firstPrimary.form.primaryAmountMinor)
+        assertNull(firstPrimary.activeSheet)
+
+        val secondPrimary = AmountModeReducer.reduce(
+            firstPrimary,
+            TransactionIntent.ApplyCalculatorResult(CalculatorTarget.PRIMARY_AMOUNT, -15.0),
+        )
+        assertEquals(firstPrimary, secondPrimary)
+        assertEquals(TransactionMode.INCOME, secondPrimary.form.mode)
+        assertEquals(2500L, secondPrimary.form.primaryAmountMinor)
+
+        val openedSecondary = openCalculator(
+            unopened.copy(form = unopened.form.copy(originalCurrencyId = 2L)),
+            CalculatorTarget.SECONDARY_AMOUNT,
+        )
+        val firstSecondary = AmountModeReducer.reduce(
+            openedSecondary,
+            TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SECONDARY_AMOUNT, -80.0),
+        )
+        assertEquals(TransactionMode.INCOME, firstSecondary.form.mode)
+        assertEquals(
+            firstSecondary,
+            AmountModeReducer.reduce(
+                firstSecondary,
+                TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SECONDARY_AMOUNT, -40.0),
+            ),
+        )
+
+        val splitBase = TransactionReducer.reduce(splitReadyState(), TransactionIntent.OpenEditSplitEditor(-1L))
+        val openedSplit = openCalculator(splitBase, CalculatorTarget.SPLIT_AMOUNT, splitLocalId = -1L)
+        val firstSplit = AmountModeReducer.reduce(
+            openedSplit,
+            TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SPLIT_AMOUNT, -45.0, splitLocalId = -1L),
+        )
+        assertTrue((firstSplit.activeSheet as ActiveSheet.SplitItemEditor).split.isIncome)
+        assertEquals(
+            firstSplit,
+            AmountModeReducer.reduce(
+                firstSplit,
+                TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SPLIT_AMOUNT, -20.0, splitLocalId = -1L),
+            ),
+        )
+    }
+
+    private fun openCalculator(
+        state: TransactionUiState.Ready,
+        target: CalculatorTarget,
+        splitLocalId: Long? = null,
+    ): TransactionUiState.Ready = TransactionReducer.reduce(
+        state,
+        TransactionIntent.OpenCalculator(target = target, splitLocalId = splitLocalId),
+    )
 
     private fun assertEvaluatesTo(expected: Double, expression: String) {
         val actual = requireNotNull(CalculatorExpressionEvaluator.evaluate(expression)) {

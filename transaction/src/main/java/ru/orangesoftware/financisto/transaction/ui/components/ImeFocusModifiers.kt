@@ -69,6 +69,11 @@ internal fun shouldSelectAllOnFocusTransition(
     isInspectionMode: Boolean,
 ): Boolean = !isInspectionMode && !previousFocused && currentFocused && hasText
 
+internal fun shouldSelectAllAfterFrame(
+    textBeforeFrame: String,
+    textAfterFrame: String,
+): Boolean = textBeforeFrame.isNotEmpty() && textAfterFrame == textBeforeFrame
+
 internal class ImeBringIntoViewState(
     val requester: BringIntoViewRequester,
     val extraBottomMarginPx: Float,
@@ -199,8 +204,9 @@ internal fun SelectAllOnFocusEffect(
         )
         previousFocused = isFocused
         if (shouldSelect) {
+            val textBeforeFrame = textFieldState.text.toString()
             withFrameNanos { }
-            if (textFieldState.text.isNotEmpty()) {
+            if (shouldSelectAllAfterFrame(textBeforeFrame, textFieldState.text.toString())) {
                 textFieldState.edit { selectAll() }
             }
         }

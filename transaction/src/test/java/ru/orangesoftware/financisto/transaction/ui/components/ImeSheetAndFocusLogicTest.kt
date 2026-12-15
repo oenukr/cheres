@@ -262,6 +262,14 @@ class ImeSheetAndFocusLogicTest {
     }
 
     @Test
+    fun shouldSelectAllAfterFrameOnlySelectsWhenTextRemainsNonEmptyAndUnchanged() {
+        assertTrue(shouldSelectAllAfterFrame(textBeforeFrame = "42.50", textAfterFrame = "42.50"))
+        assertFalse(shouldSelectAllAfterFrame(textBeforeFrame = "42.50", textAfterFrame = "42.501"))
+        assertFalse(shouldSelectAllAfterFrame(textBeforeFrame = "42.50", textAfterFrame = ""))
+        assertFalse(shouldSelectAllAfterFrame(textBeforeFrame = "", textAfterFrame = ""))
+    }
+
+    @Test
     fun shouldFillSheetHeightReturnsTrueOnlyWhenEnabledAndExpandedForIme() {
         assertFalse(shouldFillSheetHeight(expandToFillHeightWhenImeActive = false, hasExpandedForIme = false))
         assertFalse(shouldFillSheetHeight(expandToFillHeightWhenImeActive = false, hasExpandedForIme = true))

@@ -92,6 +92,7 @@ class TransactionViewModelReviewFixesTest {
         assertEquals(0.9, afterDirect.form.exchangeRate, 1e-6)
 
         dispatch(vm, TransactionIntent.FetchLiveRate)
+        dispatch(vm, TransactionIntent.OpenCalculator(CalculatorTarget.SECONDARY_AMOUNT))
         dispatch(vm, TransactionIntent.ApplyCalculatorResult(CalculatorTarget.SECONDARY_AMOUNT, 85.0))
         assertFalse((vm.uiState.value as TransactionUiState.Ready).isFetchingRate)
         secondGate.complete(Result.success(4.0))
