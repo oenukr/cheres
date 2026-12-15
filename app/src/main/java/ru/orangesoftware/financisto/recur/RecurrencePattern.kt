@@ -20,14 +20,14 @@ class RecurrencePattern(@JvmField val frequency: RecurrenceFrequency, @JvmField 
                 sb.append("FREQ=WEEKLY;INTERVAL=$interval")
                 state[RecurrenceViewFactory.P_DAYS]?.let { days ->
                     val a = days.split(",".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
-                    val rfcDays = a.joinToString(",") { DayOfWeek.valueOf(it).rfcName }
+                    val rfcDays = a.joinToString(",") { DayOfWeek.fromCode(it).rfcName }
                     sb.append(";BYDAY=$rfcDays")
                 }
             }
             RecurrenceFrequency.MONTHLY -> {
                 sb.append("FREQ=MONTHLY;INTERVAL=$interval")
                 state[RecurrenceViewFactory.P_MONTHLY_PATTERN + "_0"]?.let { monthlyPatternParam ->
-                    val pattern = MonthlyPattern.valueOf(monthlyPatternParam)
+                    val pattern = MonthlyPattern.fromCode(monthlyPatternParam)
                     when (pattern) {
                         MonthlyPattern.EVERY_NTH_DAY -> {
                             val everyNthDay = state[RecurrenceViewFactory.P_MONTHLY_PATTERN_PARAMS + "_0"]?.toIntOrNull() ?: 1
@@ -37,8 +37,8 @@ class RecurrencePattern(@JvmField val frequency: RecurrenceFrequency, @JvmField 
                             state[RecurrenceViewFactory.P_MONTHLY_PATTERN_PARAMS + "_0"]?.let { s ->
                                 val x = s.split("-".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
                                 if (x.size >= 2) {
-                                    val prefix = SpecificDayPrefix.valueOf(x[0])
-                                    val postfix = SpecificDayPostfix.valueOf(x[1])
+                                    val prefix = SpecificDayPrefix.fromCode(x[0])
+                                    val postfix = SpecificDayPostfix.fromCode(x[1])
                                     val num = if (prefix == SpecificDayPrefix.LAST) -1 else prefix.ordinal + 1
                                     when (postfix) {
                                         SpecificDayPostfix.DAY -> sb.append(";BYMONTHDAY=$num")
@@ -66,22 +66,17 @@ class RecurrencePattern(@JvmField val frequency: RecurrenceFrequency, @JvmField 
     }
 
     fun stateToString(): String {
-        return "${frequency.name}:$params"
+        return "${frequency.dbCode}:$params"
     }
 
     companion object {
         @JvmStatic
         fun parse(recurrencePattern: String): RecurrencePattern {
-            // fix for the typo in INDEFINETELY that is used in the database
-            val a = recurrencePattern.replace("INDEFINETELY", "INDEFINITELY").split(":")
+            val a = recurrencePattern.split(":")
             if (a.size < 2) {
                 return noRecur()
             }
-            return runCatching {
-                RecurrencePattern(RecurrenceFrequency.valueOf(a[0]), a[1])
-            }.getOrElse {
-                noRecur()
-            }
+            return RecurrencePattern(RecurrenceFrequency.fromCode(a[0]), a[1])
         }
 
         @JvmStatic
