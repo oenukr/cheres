@@ -33,8 +33,11 @@ import ru.orangesoftware.financisto.datetime.DateUtils;
 import ru.orangesoftware.financisto.model.MultiChoiceItem;
 import ru.orangesoftware.financisto.utils.EnumUtils;
 import ru.orangesoftware.financisto.utils.LocalizableEnum;
+import ru.orangesoftware.financisto.utils.PersistableEnum;
+import ru.orangesoftware.financisto.utils.PersistableEnums;
 import ru.orangesoftware.financisto.utils.Utils;
 import ru.orangesoftware.financisto.view.NodeInflater;
+import timber.log.Timber;
 
 public class RecurrenceViewFactory {
 
@@ -102,7 +105,7 @@ public class RecurrenceViewFactory {
         @Override
         public String stateToString() {
             StringBuilder sb = new StringBuilder();
-            sb.append(r.getName()).append(":");
+            sb.append(r instanceof PersistableEnum ? ((PersistableEnum) r).getDbCode() : r.getName()).append(":");
             HashMap<String, String> state = new HashMap<>();
             stateToMap(state);
             for (Map.Entry<String, String> e : state.entrySet()) {
@@ -245,23 +248,25 @@ public class RecurrenceViewFactory {
     // ******************************************************************
     // WEEKLY
     // ******************************************************************
-    enum DayOfWeek implements LocalizableEnum {
-        MON(R.id.dayMon, R.string.day_mon, "MO"),
-        TUE(R.id.dayTue, R.string.day_tue, "TU"),
-        WED(R.id.dayWed, R.string.day_wed, "WE"),
-        THR(R.id.dayThr, R.string.day_thr, "TH"),
-        FRI(R.id.dayFri, R.string.day_fri, "FR"),
-        SAT(R.id.daySat, R.string.day_sat, "SA"),
-        SUN(R.id.daySun, R.string.day_sun, "SU");
+    enum DayOfWeek implements LocalizableEnum, PersistableEnum {
+        MON(R.id.dayMon, R.string.day_mon, "MO", "MON"),
+        TUE(R.id.dayTue, R.string.day_tue, "TU", "TUE"),
+        WED(R.id.dayWed, R.string.day_wed, "WE", "WED"),
+        THR(R.id.dayThr, R.string.day_thr, "TH", "THR"),
+        FRI(R.id.dayFri, R.string.day_fri, "FR", "FRI"),
+        SAT(R.id.daySat, R.string.day_sat, "SA", "SAT"),
+        SUN(R.id.daySun, R.string.day_sun, "SU", "SUN");
 
         public final int checkboxId;
         public final int titleId;
         public final String rfcName;
+        private final String dbCode;
 
-        DayOfWeek(int checkboxId, int titleId, String rfcName) {
+        DayOfWeek(int checkboxId, int titleId, String rfcName, String dbCode) {
             this.checkboxId = checkboxId;
             this.titleId = titleId;
             this.rfcName = rfcName;
+            this.dbCode = dbCode;
         }
 
         @Override
@@ -273,6 +278,21 @@ public class RecurrenceViewFactory {
         @Override
         public String getName() {
             return name();
+        }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return dbCode;
+        }
+
+        public static DayOfWeek fromCodeOrNull(String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static DayOfWeek fromCode(String raw) {
+            return PersistableEnums.fromCode(values(), raw, MON, "DayOfWeek");
         }
     }
 
@@ -399,7 +419,7 @@ public class RecurrenceViewFactory {
                 if (sb.length() > 0) {
                     sb.append(",");
                 }
-                sb.append(d.name());
+                sb.append(d.getDbCode());
             }
             state.put(P_DAYS, sb.toString());
         }
@@ -408,10 +428,17 @@ public class RecurrenceViewFactory {
         protected void stateFromMap(HashMap<String, String> state) {
             repeatWeeksEditText.setText(state.get(P_INTERVAL));
             String s = state.get(P_DAYS);
-            String[] a = s.split(",");
             days.clear();
-            for (String d : a) {
-                days.add(DayOfWeek.valueOf(d));
+            if (!Utils.isEmpty(s)) {
+                String[] a = s.split(",");
+                for (String d : a) {
+                    DayOfWeek day = DayOfWeek.fromCodeOrNull(d);
+                    if (day != null) {
+                        days.add(day);
+                    } else if (!d.trim().isEmpty()) {
+                        Timber.w("Unrecognized persisted DayOfWeek code '%s'; skipping", d);
+                    }
+                }
             }
         }
 
@@ -420,14 +447,16 @@ public class RecurrenceViewFactory {
     // ******************************************************************
     // MONTHLY
     // ******************************************************************
-    enum MonthlyPattern implements LocalizableEnum {
-        EVERY_NTH_DAY(R.string.recurrence_monthly_every_nth_day),
-        SPECIFIC_DAY(R.string.recurrence_monthly_specific_day);
+    enum MonthlyPattern implements LocalizableEnum, PersistableEnum {
+        EVERY_NTH_DAY(R.string.recurrence_monthly_every_nth_day, "EVERY_NTH_DAY"),
+        SPECIFIC_DAY(R.string.recurrence_monthly_specific_day, "SPECIFIC_DAY");
 
         private final int titleId;
+        private final String dbCode;
 
-        MonthlyPattern(int titleId) {
+        MonthlyPattern(int titleId, String dbCode) {
             this.titleId = titleId;
+            this.dbCode = dbCode;
         }
 
         @Override
@@ -440,17 +469,34 @@ public class RecurrenceViewFactory {
         public String getName() {
             return name();
         }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return dbCode;
+        }
+
+        public static MonthlyPattern fromCodeOrNull(String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static MonthlyPattern fromCode(String raw) {
+            return PersistableEnums.fromCode(values(), raw, EVERY_NTH_DAY, "MonthlyPattern");
+        }
     }
 
-    enum SpecificDayPrefix implements LocalizableEnum {
-        FIRST(R.string.first), SECOND(R.string.second),
-        THIRD(R.string.third), FOURTH(R.string.fourth),
-        LAST(R.string.last);
+    enum SpecificDayPrefix implements LocalizableEnum, PersistableEnum {
+        FIRST(R.string.first, "FIRST"), SECOND(R.string.second, "SECOND"),
+        THIRD(R.string.third, "THIRD"), FOURTH(R.string.fourth, "FOURTH"),
+        LAST(R.string.last, "LAST");
 
         private final int titleId;
+        private final String dbCode;
 
-        SpecificDayPrefix(int titleId) {
+        SpecificDayPrefix(int titleId, String dbCode) {
             this.titleId = titleId;
+            this.dbCode = dbCode;
         }
 
         @Override
@@ -463,26 +509,43 @@ public class RecurrenceViewFactory {
         public String getName() {
             return name();
         }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return dbCode;
+        }
+
+        public static SpecificDayPrefix fromCodeOrNull(String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static SpecificDayPrefix fromCode(String raw) {
+            return PersistableEnums.fromCode(values(), raw, FIRST, "SpecificDayPrefix");
+        }
     }
 
-    enum SpecificDayPostfix implements LocalizableEnum {
-        DAY(R.string.day, null),
-        WEEKDAY(R.string.weekday, null),
-        WEEKEND_DAY(R.string.weekend_day, null),
-        SUNDAY(R.string.sunday, "SU"),
-        MONDAY(R.string.monday, "MO"),
-        TUESDAY(R.string.tuesday, "TU"),
-        WEDNESDAY(R.string.wednesday, "WE"),
-        THURSDAY(R.string.thursday, "TH"),
-        FRIDAY(R.string.friday, "FR"),
-        SATURDAY(R.string.saturday, "SA");
+    enum SpecificDayPostfix implements LocalizableEnum, PersistableEnum {
+        DAY(R.string.day, null, "DAY"),
+        WEEKDAY(R.string.weekday, null, "WEEKDAY"),
+        WEEKEND_DAY(R.string.weekend_day, null, "WEEKEND_DAY"),
+        SUNDAY(R.string.sunday, "SU", "SUNDAY"),
+        MONDAY(R.string.monday, "MO", "MONDAY"),
+        TUESDAY(R.string.tuesday, "TU", "TUESDAY"),
+        WEDNESDAY(R.string.wednesday, "WE", "WEDNESDAY"),
+        THURSDAY(R.string.thursday, "TH", "THURSDAY"),
+        FRIDAY(R.string.friday, "FR", "FRIDAY"),
+        SATURDAY(R.string.saturday, "SA", "SATURDAY");
 
         private final int titleId;
         public final String rfcName;
+        private final String dbCode;
 
-        SpecificDayPostfix(int titleId, String rfcName) {
+        SpecificDayPostfix(int titleId, String rfcName, String dbCode) {
             this.titleId = titleId;
             this.rfcName = rfcName;
+            this.dbCode = dbCode;
         }
 
         @Override
@@ -494,6 +557,21 @@ public class RecurrenceViewFactory {
         @Override
         public String getName() {
             return name();
+        }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return dbCode;
+        }
+
+        public static SpecificDayPostfix fromCodeOrNull(String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static SpecificDayPostfix fromCode(String raw) {
+            return PersistableEnums.fromCode(values(), raw, DAY, "SpecificDayPostfix");
         }
     }
 
@@ -629,13 +707,13 @@ public class RecurrenceViewFactory {
             state.put(P_COUNT, String.valueOf(num));
             for (int i = 0; i < num; i++) {
                 String pfx = "_" + i;
-                state.put(P_MONTHLY_PATTERN + pfx, pattern[i].name());
+                state.put(P_MONTHLY_PATTERN + pfx, pattern[i].getDbCode());
                 switch (pattern[i]) {
                     case EVERY_NTH_DAY:
                         state.put(P_MONTHLY_PATTERN_PARAMS + pfx, everyNthDayEditText[i].getText().toString());
                         break;
                     case SPECIFIC_DAY:
-                        state.put(P_MONTHLY_PATTERN_PARAMS + pfx, prefix[i].name() + "-" + postfix[i].name());
+                        state.put(P_MONTHLY_PATTERN_PARAMS + pfx, prefix[i].getDbCode() + "-" + postfix[i].getDbCode());
                         break;
                 }
             }
@@ -644,10 +722,18 @@ public class RecurrenceViewFactory {
         @Override
         protected void stateFromMap(HashMap<String, String> state) {
             repeatMonthsEditText.setText(state.get(P_INTERVAL));
-            num = Integer.parseInt(state.get(P_COUNT));
+            String countStr = state.get(P_COUNT);
+            if (countStr != null) {
+                try {
+                    int parsedCount = Integer.parseInt(countStr);
+                    num = Math.max(0, Math.min(parsedCount, pattern.length));
+                } catch (NumberFormatException ignored) {
+                    // Keep existing num when count is malformed.
+                }
+            }
             for (int i = 0; i < num; i++) {
                 String pfx = "_" + i;
-                pattern[i] = MonthlyPattern.valueOf(state.get(P_MONTHLY_PATTERN + pfx));
+                pattern[i] = MonthlyPattern.fromCode(state.get(P_MONTHLY_PATTERN + pfx));
                 patternText[i].setText(pattern[i].titleId);
                 switch (pattern[i]) {
                     case EVERY_NTH_DAY:
@@ -655,9 +741,9 @@ public class RecurrenceViewFactory {
                         break;
                     case SPECIFIC_DAY:
                         String s = state.get(P_MONTHLY_PATTERN_PARAMS + pfx);
-                        String[] a = s.split("-");
-                        prefix[i] = SpecificDayPrefix.valueOf(a[0]);
-                        postfix[i] = SpecificDayPostfix.valueOf(a[1]);
+                        String[] a = s != null ? s.split("-") : new String[0];
+                        prefix[i] = SpecificDayPrefix.fromCode(a.length > 0 ? a[0] : null);
+                        postfix[i] = SpecificDayPostfix.fromCode(a.length > 1 ? a[1] : null);
                         specificDayText[i].setText(specificDayStr(i));
                         break;
                 }
@@ -672,7 +758,7 @@ public class RecurrenceViewFactory {
             super(RecurrenceFrequency.MONTHLY, 1);
             HashMap<String, String> map = parseState(state);
             if (!map.isEmpty()) {
-                pattern[0] = MonthlyPattern.valueOf(map.get(P_MONTHLY_PATTERN + "_0"));
+                pattern[0] = MonthlyPattern.fromCode(map.get(P_MONTHLY_PATTERN + "_0"));
             }
         }
 

@@ -11,6 +11,8 @@ import android.provider.Settings
 import androidx.annotation.ColorInt
 import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.utils.LocalizableEnum
+import ru.orangesoftware.financisto.utils.PersistableEnum
+import ru.orangesoftware.financisto.utils.PersistableEnums
 
 private val DEFAULT_SOUND = Settings.System.DEFAULT_NOTIFICATION_URI.toString()
 private const val DELIMITER = ";"
@@ -23,28 +25,68 @@ class NotificationOptions private constructor(
     enum class VibrationPattern(
         override val titleId: Int,
         val pattern: LongArray?,
-    ) : LocalizableEnum {
-        OFF(R.string.notification_options_off, null),
-        DEFAULT(R.string.notification_options_default, null),
-        SHORT(R.string.notification_options_short, longArrayOf(0, 200)),
-        SHORT_SHORT(R.string.notification_options_2_short, longArrayOf(0, 200, 200, 200)),
-        THREE_SHORTS(R.string.notification_options_3_short, longArrayOf(0, 200, 200, 200, 200, 200)),
-        LONG(R.string.notification_options_long, longArrayOf(0, 500)),
-        LONG_LONG(R.string.notification_options_2_long, longArrayOf(0, 500, 300, 500)),
-        THREE_LONG(R.string.notification_options_3_long, longArrayOf(0, 500, 300, 500, 300, 500))
+        override val dbCode: String,
+    ) : LocalizableEnum, PersistableEnum {
+        OFF(R.string.notification_options_off, null, dbCode = "OFF"),
+        DEFAULT(R.string.notification_options_default, null, dbCode = "DEFAULT"),
+        SHORT(R.string.notification_options_short, longArrayOf(0, 200), dbCode = "SHORT"),
+        SHORT_SHORT(R.string.notification_options_2_short, longArrayOf(0, 200, 200, 200), dbCode = "SHORT_SHORT"),
+        THREE_SHORTS(
+            R.string.notification_options_3_short,
+            longArrayOf(0, 200, 200, 200, 200, 200),
+            dbCode = "THREE_SHORTS",
+        ),
+        LONG(R.string.notification_options_long, longArrayOf(0, 500), dbCode = "LONG"),
+        LONG_LONG(R.string.notification_options_2_long, longArrayOf(0, 500, 300, 500), dbCode = "LONG_LONG"),
+        THREE_LONG(
+            R.string.notification_options_3_long,
+            longArrayOf(0, 500, 300, 500, 300, 500),
+            dbCode = "THREE_LONG",
+        ),
+        ;
+
+        companion object {
+            @JvmStatic
+            fun fromCodeOrNull(raw: String?): VibrationPattern? =
+                PersistableEnums.fromCodeOrNull(entries.toTypedArray(), raw)
+
+            @JvmStatic
+            @JvmOverloads
+            fun fromCode(
+                raw: String?,
+                default: VibrationPattern = DEFAULT,
+            ): VibrationPattern =
+                PersistableEnums.fromCode(entries.toTypedArray(), raw, default, "VibrationPattern")
+        }
     }
-	
+
     enum class LedColor(
         override val titleId: Int,
         @ColorInt val color: Int,
-    ) : LocalizableEnum {
-        OFF(R.string.notification_options_off, Color.BLACK),
-        DEFAULT(R.string.notification_options_default, Color.BLACK),
-        GREEN(R.string.notification_options_led_green, Color.GREEN),
-        BLUE(R.string.notification_options_led_blue, Color.BLUE),
-        YELLOW(R.string.notification_options_led_yellow, Color.YELLOW),
-        RED(R.string.notification_options_led_red, Color.RED),
-        PINK(R.string.notification_options_led_pink, Color.parseColor("#FF00FF"))
+        override val dbCode: String,
+    ) : LocalizableEnum, PersistableEnum {
+        OFF(R.string.notification_options_off, Color.BLACK, dbCode = "OFF"),
+        DEFAULT(R.string.notification_options_default, Color.BLACK, dbCode = "DEFAULT"),
+        GREEN(R.string.notification_options_led_green, Color.GREEN, dbCode = "GREEN"),
+        BLUE(R.string.notification_options_led_blue, Color.BLUE, dbCode = "BLUE"),
+        YELLOW(R.string.notification_options_led_yellow, Color.YELLOW, dbCode = "YELLOW"),
+        RED(R.string.notification_options_led_red, Color.RED, dbCode = "RED"),
+        PINK(R.string.notification_options_led_pink, Color.parseColor("#FF00FF"), dbCode = "PINK"),
+        ;
+
+        companion object {
+            @JvmStatic
+            fun fromCodeOrNull(raw: String?): LedColor? =
+                PersistableEnums.fromCodeOrNull(entries.toTypedArray(), raw)
+
+            @JvmStatic
+            @JvmOverloads
+            fun fromCode(
+                raw: String?,
+                default: LedColor = DEFAULT,
+            ): LedColor =
+                PersistableEnums.fromCode(entries.toTypedArray(), raw, default, "LedColor")
+        }
     }
 
     companion object {
@@ -67,8 +109,8 @@ class NotificationOptions private constructor(
             val optionsList = options.split(DELIMITER)
             return NotificationOptions(
                 optionsList.first().ifEmpty { null },
-                VibrationPattern.valueOf(optionsList[1]),
-                LedColor.valueOf(optionsList[2])
+                VibrationPattern.fromCode(optionsList.getOrNull(1)),
+                LedColor.fromCode(optionsList.getOrNull(2)),
             )
         }
     }
@@ -81,7 +123,7 @@ class NotificationOptions private constructor(
         return sound == null && vibration == VibrationPattern.OFF && ledColor == LedColor.OFF
     }
 
-    fun stateToString(): String = listOf(sound.orEmpty(), vibration, ledColor).joinToString(
+    fun stateToString(): String = listOf(sound.orEmpty(), vibration.dbCode, ledColor.dbCode).joinToString(
         separator = DELIMITER,
         postfix = DELIMITER,
     )
