@@ -7,7 +7,7 @@ import android.database.Cursor;
 import java.lang.reflect.Field;
 import java.util.Date;
 
-import ru.orangesoftware.financisto.model.TransactionStatus;
+import ru.orangesoftware.financisto.utils.PersistableEnums;
 
 public abstract class FieldType {
 
@@ -103,19 +103,13 @@ public abstract class FieldType {
 
         @Override
         public Object valueFromCursor(Cursor c, int columnIndex) {
-            String name = c.getString(columnIndex);
-            if (name == null) {
-                return null;
-            }
-            if (TransactionStatus.class.equals(enumType)) {
-                return TransactionStatus.fromCode(name);
-            }
-            return Enum.valueOf(enumType, name);
+            String code = c.getString(columnIndex);
+            return code == null ? null : PersistableEnums.decodeOrbEnum(enumType, code);
         }
 
         @Override
         protected void putValue(ContentValues values, String key, Object value) {
-            values.put(key, ((Enum)value).name());
+            values.put(key, PersistableEnums.encodeOrbEnum(value));
         }
 
     }
