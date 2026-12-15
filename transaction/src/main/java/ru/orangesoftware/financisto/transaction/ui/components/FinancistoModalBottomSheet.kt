@@ -64,13 +64,14 @@ internal fun FinancistoModalBottomSheet(
     modifier: Modifier = Modifier,
     dismissEnabled: Boolean = true,
     expandToFillHeightWhenImeActive: Boolean = false,
+    skipPartiallyExpanded: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val latestDismissEnabled by rememberUpdatedState(dismissEnabled)
     val imeState = remember { SheetImeState() }
 
     val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = false,
+        skipPartiallyExpanded = skipPartiallyExpanded,
         confirmValueChange = { targetValue ->
             canConfirmSheetValueChange(
                 targetValue = targetValue,

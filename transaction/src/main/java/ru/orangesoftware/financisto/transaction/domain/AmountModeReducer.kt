@@ -170,40 +170,59 @@ internal object AmountModeReducer {
         secondaryDecimals: Int,
     ): TransactionUiState.Ready {
         val safeVal = abs(intent.value)
+        val shouldFlipSign = intent.value < 0.0
         return when (intent.target) {
             CalculatorTarget.PRIMARY_AMOUNT -> {
+                val updatedState = maybeFlipTransactionMode(state.copy(sheetStack = emptyList()), shouldFlipSign)
                 val minor = (safeVal * AmountScale.pow10(primaryDecimals)).roundToLong()
                 val text = AmountScale.formatEditableAmount(minor, primaryDecimals)
-                applyPrimaryAmountText(state.copy(sheetStack = emptyList()), text, primaryDecimals, secondaryDecimals)
+                applyPrimaryAmountText(updatedState, text, primaryDecimals, secondaryDecimals)
             }
             CalculatorTarget.SECONDARY_AMOUNT -> {
+                val updatedState = maybeFlipTransactionMode(state.copy(sheetStack = emptyList()), shouldFlipSign)
                 val minor = (safeVal * AmountScale.pow10(secondaryDecimals)).roundToLong()
                 val text = AmountScale.formatEditableAmount(minor, secondaryDecimals)
-                applySecondaryAmountText(state.copy(sheetStack = emptyList()), text, primaryDecimals, secondaryDecimals)
+                applySecondaryAmountText(updatedState, text, primaryDecimals, secondaryDecimals)
             }
             CalculatorTarget.EXCHANGE_RATE -> {
                 val text = CurrencyConversionCalculator.formatRate(safeVal)
                 applyExchangeRateText(state.copy(sheetStack = emptyList()), text, primaryDecimals, secondaryDecimals)
             }
             CalculatorTarget.SPLIT_AMOUNT ->
-                applySplitCalcResult(state, intent.splitLocalId, safeVal, primaryDecimals)
+                applySplitCalcResult(state, intent.splitLocalId, safeVal, shouldFlipSign, primaryDecimals)
         }
     }
+
+    private fun maybeFlipTransactionMode(
+        state: TransactionUiState.Ready,
+        shouldFlip: Boolean,
+    ): TransactionUiState.Ready = if (shouldFlip) cycleSignMode(state) else state
 
     private fun applySplitCalcResult(
         state: TransactionUiState.Ready,
         splitLocalId: Long?,
         safeVal: Double,
+        shouldFlipSign: Boolean,
         primaryDecimals: Int,
     ): TransactionUiState.Ready {
         val splitId = splitLocalId ?: return state.copy(sheetStack = state.sheetStack.dropLast(1))
         val minor = (safeVal * AmountScale.pow10(primaryDecimals)).roundToLong()
         val editor = state.activeSplitEditor?.takeIf { it.split.localId == splitId }
         return if (editor != null) {
-            state.copy(sheetStack = listOf(editor.copy(split = editor.split.copy(amountMinor = minor))))
+            val nextIsIncome = if (shouldFlipSign) !editor.split.isIncome else editor.split.isIncome
+            state.copy(
+                sheetStack = listOf(
+                    editor.copy(split = editor.split.copy(amountMinor = minor, isIncome = nextIsIncome)),
+                ),
+            )
         } else {
             val updated = state.form.splits.map {
-                if (it.localId == splitId) it.copy(amountMinor = minor) else it
+                if (it.localId == splitId) {
+                    val nextIsIncome = if (shouldFlipSign) !it.isIncome else it.isIncome
+                    it.copy(amountMinor = minor, isIncome = nextIsIncome)
+                } else {
+                    it
+                }
             }
             state.copy(form = state.form.copy(splits = updated), sheetStack = emptyList())
         }

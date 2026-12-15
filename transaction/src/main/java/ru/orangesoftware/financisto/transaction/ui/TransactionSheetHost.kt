@@ -80,20 +80,41 @@ internal fun TransactionActiveSheetHost(
             cachedDraft = splitEditorDraft,
             onDraftChanged = onSplitEditorDraftChanged,
         )
-        is ActiveSheet.Calculator -> CalculatorBottomSheet(
-            target = sheet.target,
-            initialText = sheet.initialText,
+        is ActiveSheet.Calculator -> CalculatorSheetHost(
+            sheet = sheet,
+            enabled = enabled,
+            splitEditorDraft = splitEditorDraft,
+            onSplitEditorDraftChanged = onSplitEditorDraftChanged,
+            onIntent = onIntent,
             onDismiss = onDismissAll,
-            onApplyValue = { value ->
-                if (enabled && sheet.target == CalculatorTarget.SPLIT_AMOUNT && sheet.splitLocalId != null) {
-                    splitEditorDraft?.takeIf { it.splitLocalId == sheet.splitLocalId }?.let { draft ->
-                        onSplitEditorDraftChanged(draft.copy(forceSyncAmount = true))
-                    }
-                }
-                onIntent(TransactionIntent.ApplyCalculatorResult(sheet.target, value, sheet.splitLocalId))
-            },
         )
     }
+}
+
+@Composable
+private fun CalculatorSheetHost(
+    sheet: ActiveSheet.Calculator,
+    enabled: Boolean,
+    splitEditorDraft: SplitEditorDraft?,
+    onSplitEditorDraftChanged: (SplitEditorDraft?) -> Unit,
+    onIntent: (TransactionIntent) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    CalculatorBottomSheet(
+        target = sheet.target,
+        initialText = sheet.initialText,
+        onDismiss = onDismiss,
+        onApplyValue = { value ->
+            if (enabled && sheet.target == CalculatorTarget.SPLIT_AMOUNT && sheet.splitLocalId != null) {
+                splitEditorDraft?.takeIf { it.splitLocalId == sheet.splitLocalId }?.let { draft ->
+                    onSplitEditorDraftChanged(
+                        draft.copy(forceSyncAmount = true, forceSyncIsIncome = value < 0.0),
+                    )
+                }
+            }
+            onIntent(TransactionIntent.ApplyCalculatorResult(sheet.target, value, sheet.splitLocalId))
+        },
+    )
 }
 
 @Composable

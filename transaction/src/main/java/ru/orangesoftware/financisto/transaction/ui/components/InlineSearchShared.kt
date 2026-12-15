@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package ru.orangesoftware.financisto.transaction.ui.components
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +74,17 @@ import ru.orangesoftware.financisto.transaction.R
 
 private const val MaxPendingEmitted = 64
 private const val TileCornerSmoothing = 0.4f
+private const val DropdownSlideOffsetDivisor = 4
+
+internal val DropdownExpandEnter: EnterTransition =
+    expandVertically(expandFrom = Alignment.Top) +
+        slideInVertically(initialOffsetY = { -it / DropdownSlideOffsetDivisor }) +
+        fadeIn()
+
+internal val DropdownCollapseExit: ExitTransition =
+    shrinkVertically(shrinkTowards = Alignment.Top) +
+        slideOutVertically(targetOffsetY = { -it / DropdownSlideOffsetDivisor }) +
+        fadeOut()
 
 val DecimalInputTransformation: InputTransformation = object : InputTransformation {
     override val keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -326,7 +345,7 @@ fun SuggestionOptionRow(
     isHighlighted: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Rounded.History,
+    icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
     val semantic = FinancistoTheme.semanticColors
@@ -349,16 +368,18 @@ fun SuggestionOptionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isHighlighted) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline
-                },
-                modifier = Modifier.size(18.dp),
-            )
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isHighlighted) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    },
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -23,14 +24,21 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ru.orangesoftware.financisto.core.designsystem.theme.FinancistoTheme
@@ -51,6 +59,7 @@ fun AccountPickerSheet(
 ) {
     FinancistoModalBottomSheet(
         onDismissRequest = onDismiss,
+        expandToFillHeightWhenImeActive = true,
         modifier = modifier,
     ) {
         AccountPickerSheetContent(
@@ -77,6 +86,18 @@ fun AccountPickerSheetContent(
             if (needle.isEmpty()) accounts else accounts.filter { it.title.lowercase().contains(needle) }
         }
     }
+    val focusRequester = remember { FocusRequester() }
+    val isInspectionMode = LocalInspectionMode.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val runDismissingIme = rememberImeDismissRunner()
+
+    LaunchedEffect(isInspectionMode) {
+        if (!isInspectionMode) {
+            withFrameNanos { }
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
 
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
@@ -89,31 +110,56 @@ fun AccountPickerSheetContent(
         OutlinedTextField(
             state = queryState,
             lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            onKeyboardAction = {
+                if (queryState.text.toString().isNotBlank() && filtered.size == 1) {
+                    runDismissingIme { onSelect(filtered.first().id) }
+                } else {
+                    runDismissingIme {}
+                }
+            },
             placeholder = { Text(stringResource(R.string.tx_placeholder_search_account)) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
         )
         Spacer(modifier = Modifier.height(8.dp))
-        LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-            items(filtered, key = { it.id }) { acc ->
-                val bal = AmountScale.formatDisplayAmount(
-                    minorUnits = acc.balanceMinor,
-                    decimals = acc.currencyDecimals,
-                    symbol = acc.currencySymbol.ifBlank { acc.currencyCode },
-                    includeSign = acc.balanceMinor < 0L,
-                )
-                SelectableSheetRow(
-                    title = if (acc.isActive) {
-                        acc.title
-                    } else {
-                        stringResource(R.string.tx_account_archived_format, acc.title)
-                    },
-                    subtitle = stringResource(R.string.tx_account_meta_format, acc.typeLabel, bal),
-                    selected = acc.id == selectedAccountId,
-                    onClick = { onSelect(acc.id) },
-                )
-            }
-        }
+        AccountPickerResultsList(
+            accounts = filtered,
+            selectedAccountId = selectedAccountId,
+            onSelect = { id -> runDismissingIme { onSelect(id) } },
+            modifier = Modifier.weight(1f, fill = false),
+        )
         Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun AccountPickerResultsList(
+    accounts: List<AccountOption>,
+    selectedAccountId: Long,
+    onSelect: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier = modifier) {
+        items(accounts, key = { it.id }) { acc ->
+            val bal = AmountScale.formatDisplayAmount(
+                minorUnits = acc.balanceMinor,
+                decimals = acc.currencyDecimals,
+                symbol = acc.currencySymbol.ifBlank { acc.currencyCode },
+                includeSign = acc.balanceMinor < 0L,
+            )
+            SelectableSheetRow(
+                title = if (acc.isActive) {
+                    acc.title
+                } else {
+                    stringResource(R.string.tx_account_archived_format, acc.title)
+                },
+                subtitle = stringResource(R.string.tx_account_meta_format, acc.typeLabel, bal),
+                selected = acc.id == selectedAccountId,
+                onClick = { onSelect(acc.id) },
+            )
+        }
     }
 }
 

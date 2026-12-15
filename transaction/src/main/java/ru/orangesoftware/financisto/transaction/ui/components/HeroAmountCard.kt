@@ -282,6 +282,7 @@ private fun SingleAmountRow(
                 )
             }
             val amountState = rememberSyncedTextFieldState(amountInput, onAmountChanged)
+            SelectAllOnFocusEffect(textFieldState = amountState, isFocused = bringIntoViewState.isFocused)
             BasicTextField(
                 state = amountState,
                 enabled = enabled,
@@ -429,6 +430,7 @@ private fun DualAmountInputRow(
                 modifier = Modifier.padding(end = 6.dp),
             )
             val inputState = rememberSyncedTextFieldState(input, onValueChange)
+            SelectAllOnFocusEffect(textFieldState = inputState, isFocused = bringIntoViewState.isFocused)
             BasicTextField(
                 state = inputState,
                 enabled = enabled,

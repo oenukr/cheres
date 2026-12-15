@@ -47,14 +47,40 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 private const val CalcGridColumns = 4
+private const val CalcGridRows = 6
 private const val CalcMaxFractionDigits = 8
-private val CalcOperatorKeys = setOf("C", "÷", "×", "−", "+", "=")
-private val CalcKeypadRows = listOf(
-    listOf("C", "(", ")", "÷"),
-    listOf("7", "8", "9", "×"),
-    listOf("4", "5", "6", "−"),
-    listOf("1", "2", "3", "+"),
-    listOf(".", "0", "⌫", "="),
+private val CalcOperatorKeys = setOf("C", "÷", "×", "−", "+", "±", "%", "=")
+
+private data class CalcKeySpec(
+    val label: String,
+    val row: Int,
+    val column: Int,
+    val columnSpan: Int = 1,
+)
+
+private val CalcKeypadSpecs = listOf(
+    CalcKeySpec("C", row = 1, column = 1),
+    CalcKeySpec("(", row = 1, column = 2),
+    CalcKeySpec(")", row = 1, column = 3),
+    CalcKeySpec("⌫", row = 1, column = 4),
+    CalcKeySpec("7", row = 2, column = 1),
+    CalcKeySpec("8", row = 2, column = 2),
+    CalcKeySpec("9", row = 2, column = 3),
+    CalcKeySpec("÷", row = 2, column = 4),
+    CalcKeySpec("4", row = 3, column = 1),
+    CalcKeySpec("5", row = 3, column = 2),
+    CalcKeySpec("6", row = 3, column = 3),
+    CalcKeySpec("×", row = 3, column = 4),
+    CalcKeySpec("1", row = 4, column = 1),
+    CalcKeySpec("2", row = 4, column = 2),
+    CalcKeySpec("3", row = 4, column = 3),
+    CalcKeySpec("−", row = 4, column = 4),
+    CalcKeySpec("0", row = 5, column = 1, columnSpan = 2),
+    CalcKeySpec(".", row = 5, column = 3),
+    CalcKeySpec("+", row = 5, column = 4),
+    CalcKeySpec("±", row = 6, column = 1),
+    CalcKeySpec("%", row = 6, column = 2),
+    CalcKeySpec("=", row = 6, column = 3, columnSpan = 2),
 )
 
 @Composable
@@ -84,6 +110,7 @@ fun CalculatorBottomSheet(
 
     FinancistoModalBottomSheet(
         onDismissRequest = onDismiss,
+        skipPartiallyExpanded = true,
         modifier = modifier,
     ) {
         CalculatorBottomSheetContent(
@@ -112,11 +139,39 @@ internal fun CalculatorBottomSheetContent(
         else -> R.string.tx_sheet_amount_calculator
     }
 
-    Column(
-        modifier = Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        CalculatorScrollableArea(
+            titleRes = titleRes,
+            expressionState = expressionState,
+            errorMsg = errorMsg,
+            invalidMessage = invalidMessage,
+            onError = onError,
+            onClearError = onClearError,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        CalculatorApplyButton(
+            onClick = {
+                val expr = expressionState.text.toString().ifBlank { "0" }
+                val value = CalculatorExpressionEvaluator.evaluate(expr)
+                if (value != null) onApplyValue(value) else onError(invalidMessage)
+            },
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun CalculatorScrollableArea(
+    titleRes: Int,
+    expressionState: TextFieldState,
+    errorMsg: String?,
+    invalidMessage: String,
+    onError: (String) -> Unit,
+    onClearError: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
         Text(
             text = stringResource(titleRes),
             style = MaterialTheme.typography.titleMedium,
@@ -145,16 +200,6 @@ internal fun CalculatorBottomSheetContent(
                 expressionState.setTextAndPlaceCursorAtEnd(updated)
             },
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        CalculatorApplyButton(
-            onClick = {
-                val value = CalculatorExpressionEvaluator.evaluate(
-                    expressionState.text.toString().ifBlank { "0" },
-                )
-                if (value != null) onApplyValue(value) else onError(invalidMessage)
-            },
-        )
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -183,21 +228,19 @@ private fun CalculatorKeypadGrid(onKeyClick: (String) -> Unit) {
     Grid(
         config = {
             repeat(CalcGridColumns) { column(1.fr) }
-            repeat(CalcKeypadRows.size) { row(48.dp) }
+            repeat(CalcGridRows) { row(48.dp) }
             gap(6.dp)
         },
         modifier = Modifier.fillMaxWidth(),
     ) {
-        CalcKeypadRows.forEachIndexed { rowIdx, rowKeys ->
-            rowKeys.forEachIndexed { colIdx, key ->
-                CalculatorKeyButton(
-                    key = key,
-                    onClick = { onKeyClick(key) },
-                    modifier = Modifier
-                        .gridItem(row = rowIdx + 1, column = colIdx + 1)
-                        .fillMaxSize(),
-                )
-            }
+        CalcKeypadSpecs.forEach { spec ->
+            CalculatorKeyButton(
+                key = spec.label,
+                onClick = { onKeyClick(spec.label) },
+                modifier = Modifier
+                    .gridItem(row = spec.row, column = spec.column, columnSpan = spec.columnSpan)
+                    .fillMaxSize(),
+            )
         }
     }
 }
@@ -252,6 +295,8 @@ private fun calculatorKeyDescription(key: String): String? {
         "×" -> R.string.tx_cd_calc_multiply
         "−" -> R.string.tx_cd_calc_subtract
         "+" -> R.string.tx_cd_calc_add
+        "±" -> R.string.tx_cd_calc_toggle_sign
+        "%" -> R.string.tx_cd_calc_percent
         "=" -> R.string.tx_cd_calc_equals
         else -> null
     }
@@ -266,6 +311,8 @@ private fun handleCalculatorKey(
     return when (key) {
         "C" -> ""
         "⌫" -> if (current.isNotEmpty()) current.dropLast(1) else ""
+        "±" -> CalculatorExpressionEvaluator.toggleSign(current)
+        "%" -> "$current%"
         "=" -> {
             val value = CalculatorExpressionEvaluator.evaluate(current.ifBlank { "0" })
             if (value != null) {

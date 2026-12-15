@@ -118,7 +118,11 @@ fun SingleCategoryCard(
             onClearAction = { if (query.isNotEmpty()) query = "" else onClearCategory() },
             onEnableSplitClick = onEnableSplitClick,
         )
-        CapturedAnimatedVisibility(visible = isExpanded) {
+        CapturedAnimatedVisibility(
+            visible = isExpanded,
+            enter = DropdownExpandEnter,
+            exit = DropdownCollapseExit,
+        ) {
             Column {
                 SingleCategoryExpandedPanel(
                     suggestions = suggestions,
