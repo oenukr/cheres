@@ -183,7 +183,7 @@ public class ReportFilterActivity extends FilterAbstractActivity {
     public void onSelectedPos(int id, int selectedPos) {
         super.onSelectedPos(id, selectedPos);
         if (id == R.id.status) {
-            filter.put(Criteria.eq(BlotterFilter.STATUS, statuses[selectedPos].name()));
+            filter.put(Criteria.eq(BlotterFilter.STATUS, statuses[selectedPos].getDbCode()));
             updateStatusFromFilter();
         }
     }

@@ -56,7 +56,7 @@ data class PieChartLaunchParams(
             val chartTitle = intent.getStringExtra(PieChartActivity.CHART_TITLE)
                 ?: reportTypeName
             val explicitIncomeExpense = intent.getStringExtra(FILTER_INCOME_EXPENSE)
-                ?.let { raw -> IncomeExpense.entries.firstOrNull { it.name == raw } }
+                ?.let(IncomeExpense::fromCodeOrNull)
             return PieChartLaunchParams(
                 reportTypeName = reportTypeName,
                 chartTitle = chartTitle,
@@ -224,8 +224,8 @@ class PieChartViewModel(
 }
 
 private fun readPieIncomeExpense(preferences: SharedPreferences): IncomeExpense {
-    val raw = preferences.getString(FILTER_INCOME_EXPENSE, IncomeExpense.BOTH.name)
-    return IncomeExpense.entries.firstOrNull { it.name == raw } ?: IncomeExpense.BOTH
+    val raw = preferences.getString(FILTER_INCOME_EXPENSE, IncomeExpense.BOTH.dbCode)
+    return IncomeExpense.fromCode(raw)
 }
 
 private fun defaultCreatePieReport(db: DatabaseAdapter, params: PieChartLaunchParams): Report {

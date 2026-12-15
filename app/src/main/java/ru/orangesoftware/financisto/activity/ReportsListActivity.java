@@ -57,19 +57,19 @@ public class ReportsListActivity extends ListActivity {
 		if (reports[position].isConventionalBarReport()) {
 			// Conventional Bars reports
 			Intent intent = new Intent(this, ReportActivity.class);
-			intent.putExtra(EXTRA_REPORT_TYPE, reports[position].name());
+			intent.putExtra(EXTRA_REPORT_TYPE, reports[position].getDbCode());
 			startActivity(intent);
 		} else {
 			// 2D Chart reports
 			Intent intent = new Intent(this, Report2DChartActivity.class);
-			intent.putExtra(Report2DChart.REPORT_TYPE, reports[position].name());
+			intent.putExtra(Report2DChart.REPORT_TYPE, reports[position].getDbCode());
 			startActivity(intent);
 		}
 	}
 
 	public static Report createReport(MyEntityManager em, Bundle extras, boolean skipTransfers, float screenDensity) {
 		String reportTypeName = extras.getString(EXTRA_REPORT_TYPE);
-		ReportType reportType = ReportType.valueOf(reportTypeName);
+		ReportType reportType = ReportType.fromCode(reportTypeName);
         Currency c = em.getHomeCurrency();
 		return reportType.createReport(c, skipTransfers, screenDensity);
 	}

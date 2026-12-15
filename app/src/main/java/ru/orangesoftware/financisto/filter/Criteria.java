@@ -109,7 +109,7 @@ public class Criteria {
     public String toStringExtra() {
         StringBuilder sb = new StringBuilder();
         sb.append(columnName).append(",");
-        sb.append(operation.name()).append(",");
+        sb.append(operation.getDbCode()).append(",");
         String[] values = this.values;
         for (int i = 0; i < values.length; i++) {
             if (i > 0) {
@@ -134,11 +134,11 @@ public class Criteria {
                 for (int i = 0; i < values.length; i++) {
                     TransactionStatus parsed = TransactionStatus.fromCodeOrNull(values[i]);
                     if (parsed != null) {
-                        values[i] = parsed.name();
+                        values[i] = parsed.getDbCode();
                     }
                 }
             }
-            return new Criteria(col, WhereFilter.Operation.valueOf(a[1]), values);
+            return new Criteria(col, WhereFilter.Operation.fromCode(a[1]), values);
         }
     }
 

@@ -58,7 +58,7 @@ public class DateTimeCriteria extends Criteria {
     public String toStringExtra() {
         StringBuilder sb = new StringBuilder();
         sb.append(BlotterFilter.DATETIME).append(",#,");
-        sb.append(period.getType().name());
+        sb.append(period.getType().getDbCode());
         if (period.isCustom()) {
             sb.append(",");
             sb.append(period.getStart()).append(",");
@@ -71,7 +71,7 @@ public class DateTimeCriteria extends Criteria {
         String[] a = extra.split(",");
         if ("#".equals(a[1])) {
             // new format support
-            PeriodType period = PeriodType.valueOf(a[2]);
+            PeriodType period = PeriodType.fromCode(a[2]);
             if (period == PeriodType.CUSTOM) {
                 return new DateTimeCriteria(new Period(PeriodType.CUSTOM, Long.parseLong(a[3]), Long.parseLong(a[4])));
             } else {
@@ -79,7 +79,7 @@ public class DateTimeCriteria extends Criteria {
             }
         } else {
             // legacy support
-            WhereFilter.Operation op = WhereFilter.Operation.valueOf(a[1]);
+            WhereFilter.Operation op = WhereFilter.Operation.fromCode(a[1]);
             if (op == WhereFilter.Operation.GTE) {
                 return new DateTimeCriteria(new Period(PeriodType.CUSTOM, Long.parseLong(a[2]), END_OF_ERA));
             } else if (op == WhereFilter.Operation.LTE) {
