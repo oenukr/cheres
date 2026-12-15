@@ -7,6 +7,8 @@ import android.database.Cursor;
 import java.lang.reflect.Field;
 import java.util.Date;
 
+import ru.orangesoftware.financisto.model.TransactionStatus;
+
 public abstract class FieldType {
 
 	public static FieldType DOUBLE = new FieldType() {
@@ -102,7 +104,13 @@ public abstract class FieldType {
         @Override
         public Object valueFromCursor(Cursor c, int columnIndex) {
             String name = c.getString(columnIndex);
-            return name == null ? null : Enum.valueOf(enumType, name);
+            if (name == null) {
+                return null;
+            }
+            if (TransactionStatus.class.equals(enumType)) {
+                return TransactionStatus.fromCode(name);
+            }
+            return Enum.valueOf(enumType, name);
         }
 
         @Override

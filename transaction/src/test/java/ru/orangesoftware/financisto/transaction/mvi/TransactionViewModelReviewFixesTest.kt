@@ -370,6 +370,27 @@ class TransactionViewModelReviewFixesTest {
         assertTrue(okEffects.isEmpty())
     }
 
+    @Test
+    fun initAndLoadInitialState_discardIncompatibleSavedStateWithoutThrowing() = transformTest {
+        val handle = SavedStateHandle(
+            mapOf(
+                "transaction_effective_launch_args" to "corrupted-launch-args",
+                "transaction_form_state" to "corrupted-form-state",
+                "transaction_initial_snapshot" to 12345,
+            ),
+        )
+
+        val fallbackArgs = TransactionLaunchArgs.BlankNew(accountId = 1L)
+        val vm = createViewModel(fallbackArgs, handle)
+        advanceAll()
+
+        val ready = vm.uiState.value as TransactionUiState.Ready
+        assertEquals(1L, ready.form.fromAccountId)
+        assertEquals(fallbackArgs, handle.get<TransactionLaunchArgs>("transaction_effective_launch_args"))
+        assertTrue(handle.get<Any>("transaction_form_state") is TransactionFormState)
+        assertTrue(handle.get<Any>("transaction_initial_snapshot") is TransactionFormState)
+    }
+
     private fun incomeCategory(id: Long, title: String): CategoryOption = CategoryOption(
         id = id,
         parentId = 0L,

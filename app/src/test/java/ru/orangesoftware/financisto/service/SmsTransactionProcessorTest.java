@@ -22,7 +22,7 @@ import ru.orangesoftware.financisto.test.SmsTemplateBuilder;
 public class SmsTransactionProcessorTest extends AbstractDbTest {
 
     SmsTransactionProcessor smsProcessor;
-    TransactionStatus status = TransactionStatus.PN;
+    TransactionStatus status = TransactionStatus.PENDING;
 
     @Override
     public void setUp() throws Exception {
@@ -84,7 +84,7 @@ public class SmsTransactionProcessorTest extends AbstractDbTest {
         assertEquals(88, transaction.categoryId);
         assertEquals(-25077, transaction.fromAmount);
         assertEquals(sms, transaction.note);
-        assertEquals(TransactionStatus.PN, transaction.status);
+        assertEquals(TransactionStatus.PENDING, transaction.status);
     }
 
     @Test

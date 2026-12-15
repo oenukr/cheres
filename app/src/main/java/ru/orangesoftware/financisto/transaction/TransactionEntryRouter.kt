@@ -3,6 +3,7 @@ package ru.orangesoftware.financisto.transaction
 
 import android.content.Context
 import android.content.Intent
+import android.os.BadParcelableException
 import androidx.core.content.IntentCompat
 import org.koin.core.context.GlobalContext
 import ru.orangesoftware.financisto.activity.AbstractTransactionActivity
@@ -12,6 +13,7 @@ import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.transaction.model.TransactionDraft
 import ru.orangesoftware.financisto.transaction.model.TransactionLaunchArgs
 import ru.orangesoftware.financisto.transaction.model.TransactionMode
+import timber.log.Timber
 import java.util.concurrent.atomic.AtomicLong
 
 object TransactionEntryRouter {
@@ -127,8 +129,16 @@ object TransactionEntryRouter {
     }
 
     internal fun resolveLaunchArgs(intent: Intent?): TransactionLaunchArgs {
-        val explicit = intent?.let {
-            IntentCompat.getParcelableExtra(it, EXTRA_LAUNCH_ARGS, TransactionLaunchArgs::class.java)
+        val explicit = intent?.let { incoming ->
+            try {
+                IntentCompat.getParcelableExtra(incoming, EXTRA_LAUNCH_ARGS, TransactionLaunchArgs::class.java)
+            } catch (e: BadParcelableException) {
+                Timber.w(e, "Ignoring unreadable launch args extra")
+                null
+            } catch (e: IllegalArgumentException) {
+                Timber.w(e, "Ignoring invalid launch args extra")
+                null
+            }
         }
         val tranId = intent?.getLongExtra(AbstractTransactionActivity.TRAN_ID_EXTRA, -1L) ?: -1L
         return when {

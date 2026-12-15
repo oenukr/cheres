@@ -11,12 +11,14 @@ import android.accounts.AccountManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.preference.CheckBoxPreference;
 import android.preference.Preference;
 import android.preference.Preference.OnPreferenceChangeListener;
 import android.preference.PreferenceActivity;
+import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 import android.widget.Toast;
 
@@ -32,6 +34,7 @@ import ru.orangesoftware.financisto.dialog.FolderBrowser;
 import ru.orangesoftware.financisto.dialog.PinDialogPreference;
 import ru.orangesoftware.financisto.export.Export;
 import ru.orangesoftware.financisto.export.dropbox.Dropbox;
+import ru.orangesoftware.financisto.model.TransactionStatus;
 import ru.orangesoftware.financisto.rates.ExchangeRateProviderFactory;
 import ru.orangesoftware.financisto.utils.BiometricPromptUtils;
 import ru.orangesoftware.financisto.utils.Logger;
@@ -53,6 +56,15 @@ public class PreferencesActivity extends PreferenceActivity {
 
     DependenciesHolder dependencies = new DependenciesHolder();
 
+    private void normalizeSmsTransactionStatusPreference() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        String rawStatus = sharedPreferences.getString("sms_transaction_status", null);
+        TransactionStatus parsed = TransactionStatus.fromCodeOrNull(rawStatus);
+        if (parsed != null && !parsed.name().equals(rawStatus)) {
+            sharedPreferences.edit().putString("sms_transaction_status", parsed.name()).apply();
+        }
+    }
+
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(MyPreferences.switchLocale(base));
@@ -61,6 +73,8 @@ public class PreferencesActivity extends PreferenceActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Normalize legacy short codes on the main thread before ListPreference binds its selection and summary.
+        normalizeSmsTransactionStatusPreference();
         addPreferencesFromResource(R.xml.preferences);
 
         PreferenceScreen preferenceScreen = getPreferenceScreen();

@@ -167,7 +167,7 @@ public class TransactionInfo extends TransactionBase {
         t.templateName = c.getString(DatabaseHelper.BlotterColumns.template_name.ordinal());
         t.recurrence = c.getString(DatabaseHelper.BlotterColumns.recurrence.ordinal());
         t.notificationOptions = c.getString(DatabaseHelper.BlotterColumns.notification_options.ordinal());
-        t.status = TransactionStatus.valueOf(c.getString(DatabaseHelper.BlotterColumns.status.ordinal()));
+        t.status = TransactionStatus.fromCode(c.getString(DatabaseHelper.BlotterColumns.status.ordinal()));
         t.attachedPicture = c.getString(DatabaseHelper.BlotterColumns.attached_picture.ordinal());
         t.isCCardPayment = c.getInt(DatabaseHelper.BlotterColumns.is_ccard_payment.ordinal());
         t.lastRecurrence = c.getLong(DatabaseHelper.BlotterColumns.last_recurrence.ordinal());

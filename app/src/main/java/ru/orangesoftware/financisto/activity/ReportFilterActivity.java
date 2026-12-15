@@ -121,7 +121,7 @@ public class ReportFilterActivity extends FilterAbstractActivity {
     private void updateStatusFromFilter() {
         Criteria c = filter.get(BlotterFilter.STATUS);
         if (c != null) {
-            TransactionStatus s = TransactionStatus.valueOf(c.getStringValue());
+            TransactionStatus s = TransactionStatus.fromCode(c.getStringValue());
             status.setText(getString(s.getTitleId()));
             showMinusButton(status);
         } else {
@@ -160,7 +160,7 @@ public class ReportFilterActivity extends FilterAbstractActivity {
         } else if (id == R.id.status) {
             ArrayAdapter<String> adapter = EnumUtils.createDropDownAdapter(this, statuses);
             Criteria c = filter.get(BlotterFilter.STATUS);
-            int selectedPos = c != null ? TransactionStatus.valueOf(c.getStringValue()).ordinal() : -1;
+            int selectedPos = c != null ? TransactionStatus.fromCode(c.getStringValue()).ordinal() : -1;
             activityLayout.selectPosition(this, R.id.status, R.string.transaction_status, adapter, selectedPos);
         } else if (id == R.id.status_clear) {
             clear(BlotterFilter.STATUS, status);

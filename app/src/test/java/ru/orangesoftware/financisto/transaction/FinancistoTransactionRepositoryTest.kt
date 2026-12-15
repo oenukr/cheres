@@ -201,7 +201,7 @@ class FinancistoTransactionRepositoryTest : AbstractDbTest() {
                 toAmountMinor = 4000L,
                 note = "Converted to transfer",
                 dateTimeMillis = 1_700_000_100_000L,
-                status = TransactionStatusOption.PN,
+                status = TransactionStatusOption.PENDING,
             )
         )
 
@@ -642,7 +642,7 @@ class FinancistoTransactionRepositoryTest : AbstractDbTest() {
         originalFromAmountMinor: Long = 0L,
         note: String = "",
         dateTimeMillis: Long = 1_700_000_000_000L,
-        status: TransactionStatusOption = TransactionStatusOption.UR,
+        status: TransactionStatusOption = TransactionStatusOption.UNRECONCILED,
         splits: List<SaveSplitCommand> = emptyList(),
     ): SaveTransactionCommand = SaveTransactionCommand(
         existingTransactionId = existingTransactionId,
@@ -907,7 +907,7 @@ private fun decimalSaveCommand(
     originalFromAmountMinor = originalFromAmountMinor,
     note = "",
     dateTimeMillis = 1_700_000_000_000L,
-    status = TransactionStatusOption.UR,
+    status = TransactionStatusOption.UNRECONCILED,
     attachedPicture = null,
     isCCardPayment = false,
     splits = splits,

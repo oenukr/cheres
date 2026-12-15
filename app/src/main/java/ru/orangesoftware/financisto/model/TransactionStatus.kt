@@ -9,17 +9,17 @@ enum class TransactionStatus(
     val iconId: Int,
     val colorId: Int,
 ) : LocalizableEnum {
-    RS(
+    RESTORED(
         R.string.transaction_status_restored,
         R.drawable.transaction_status_restored_2,
         R.color.restored_transaction_color
     ),
-    PN(
+    PENDING(
         R.string.transaction_status_pending,
         R.drawable.transaction_status_pending_2,
         R.color.pending_transaction_color
     ),
-    UR(
+    UNRECONCILED(
         R.string.transaction_status_unreconciled,
         R.drawable.transaction_status_unreconciled_2,
         R.color.unreconciled_transaction_color
@@ -33,5 +33,24 @@ enum class TransactionStatus(
         R.string.transaction_status_reconciled,
         R.drawable.transaction_status_reconciled_2,
         R.color.reconciled_transaction_color
-    )
+    );
+
+    companion object {
+        @JvmStatic
+        fun fromCodeOrNull(raw: String?): TransactionStatus? = when (raw?.trim()) {
+            "RS", "RESTORED" -> RESTORED
+            "PN", "PENDING" -> PENDING
+            "UR", "UNRECONCILED" -> UNRECONCILED
+            "CL", "CLEARED" -> CLEARED
+            "RC", "RECONCILED" -> RECONCILED
+            else -> null
+        }
+
+        @JvmStatic
+        @JvmOverloads
+        fun fromCode(
+            raw: String?,
+            default: TransactionStatus = UNRECONCILED,
+        ): TransactionStatus = fromCodeOrNull(raw) ?: default
+    }
 }

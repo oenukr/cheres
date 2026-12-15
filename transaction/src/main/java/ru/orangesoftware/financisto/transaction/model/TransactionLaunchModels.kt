@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package ru.orangesoftware.financisto.transaction.model
 
+import android.os.Parcel
 import android.os.Parcelable
+import kotlinx.parcelize.Parceler
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.TypeParceler
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 @Serializable
 enum class TransactionMode {
@@ -12,13 +17,47 @@ enum class TransactionMode {
     TRANSFER,
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 enum class TransactionStatusOption(val label: String) {
-    RS("Restored"),
-    PN("Pending"),
-    UR("Unreconciled"),
+    @JsonNames("RS")
+    RESTORED("Restored"),
+
+    @JsonNames("PN")
+    PENDING("Pending"),
+
+    @JsonNames("UR")
+    UNRECONCILED("Unreconciled"),
+
+    @JsonNames("CL")
     CLEARED("Cleared"),
+
+    @JsonNames("RC")
     RECONCILED("Reconciled"),
+    ;
+
+    companion object {
+        fun fromCode(
+            raw: String?,
+            default: TransactionStatusOption = UNRECONCILED,
+        ): TransactionStatusOption = when (raw?.trim()) {
+            "RS", "RESTORED" -> RESTORED
+            "PN", "PENDING" -> PENDING
+            "UR", "UNRECONCILED" -> UNRECONCILED
+            "CL", "CLEARED" -> CLEARED
+            "RC", "RECONCILED" -> RECONCILED
+            else -> default
+        }
+    }
+}
+
+object TransactionStatusOptionParceler : Parceler<TransactionStatusOption> {
+    override fun create(parcel: Parcel): TransactionStatusOption =
+        TransactionStatusOption.fromCode(parcel.readString())
+
+    override fun TransactionStatusOption.write(parcel: Parcel, flags: Int) {
+        parcel.writeString(name)
+    }
 }
 
 @Serializable
@@ -33,6 +72,7 @@ data class DraftSplit(
 
 @Serializable
 @Parcelize
+@TypeParceler<TransactionStatusOption, TransactionStatusOptionParceler>()
 data class TransactionDraft(
     val draftId: String,
     val mode: TransactionMode,
@@ -48,7 +88,7 @@ data class TransactionDraft(
     val projectId: Long = 0L,
     val locationId: Long = 0L,
     val dateTimeMillis: Long,
-    val status: TransactionStatusOption = TransactionStatusOption.UR,
+    val status: TransactionStatusOption = TransactionStatusOption.UNRECONCILED,
     val note: String = "",
     val isCCardPayment: Boolean = false,
     val stagedReceiptFileName: String? = null,

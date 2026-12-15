@@ -130,7 +130,7 @@ public class Transaction extends TransactionBase {
         t.templateName = c.getString(BlotterColumns.template_name.ordinal());
         t.recurrence = c.getString(BlotterColumns.recurrence.ordinal());
         t.notificationOptions = c.getString(BlotterColumns.notification_options.ordinal());
-        t.status = TransactionStatus.valueOf(c.getString(BlotterColumns.status.ordinal()));
+        t.status = TransactionStatus.fromCode(c.getString(BlotterColumns.status.ordinal()));
         t.attachedPicture = c.getString(BlotterColumns.attached_picture.ordinal());
         t.isCCardPayment = c.getInt(BlotterColumns.is_ccard_payment.ordinal());
         t.lastRecurrence = c.getLong(BlotterColumns.last_recurrence.ordinal());

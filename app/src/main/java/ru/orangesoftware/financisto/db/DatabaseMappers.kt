@@ -196,11 +196,7 @@ fun Cursor.toTransaction(): Transaction {
     t.recurrence = getStringSafe("recurrence") ?: getStringSafe("e_recurrence")
     t.notificationOptions = getStringSafe("notification_options") ?: getStringSafe("e_notification_options")
     val statusStr = getStringSafe("status") ?: getStringSafe("e_status")
-    t.status = if (statusStr != null) {
-        try { TransactionStatus.valueOf(statusStr) } catch (e: Exception) { TransactionStatus.UR }
-    } else {
-        TransactionStatus.UR
-    }
+    t.status = TransactionStatus.fromCode(statusStr)
     t.attachedPicture = getStringSafe("attached_picture") ?: getStringSafe("e_attached_picture")
     t.isCCardPayment = getIntSafe("is_ccard_payment", getIntSafe("e_is_ccard_payment", 0))
     t.lastRecurrence = getLongSafe("last_recurrence", getLongSafe("e_last_recurrence", 0L))
@@ -238,11 +234,7 @@ fun Cursor.toTransactionInfo(em: MyEntityManager): TransactionInfo {
     info.recurrence = getStringSafe("recurrence") ?: getStringSafe("e_recurrence")
     info.notificationOptions = getStringSafe("notification_options") ?: getStringSafe("e_notification_options")
     val statusStr = getStringSafe("status") ?: getStringSafe("e_status")
-    info.status = if (statusStr != null) {
-        try { TransactionStatus.valueOf(statusStr) } catch (e: Exception) { TransactionStatus.UR }
-    } else {
-        TransactionStatus.UR
-    }
+    info.status = TransactionStatus.fromCode(statusStr)
     info.attachedPicture = getStringSafe("attached_picture") ?: getStringSafe("e_attached_picture")
     info.isCCardPayment = getIntSafe("is_ccard_payment", getIntSafe("e_is_ccard_payment", 0))
     info.lastRecurrence = getLongSafe("last_recurrence", getLongSafe("e_last_recurrence", 0L))

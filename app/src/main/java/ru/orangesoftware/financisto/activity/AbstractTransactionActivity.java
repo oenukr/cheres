@@ -317,7 +317,7 @@ public abstract class AbstractTransactionActivity extends AbstractActivity imple
                 locationSelector.selectEntity(CURRENT_LOCATION_ID);
             }
             if (transaction.isScheduled()) {
-                selectStatus(TransactionStatus.PN);
+                selectStatus(TransactionStatus.PENDING);
             }
         }
 

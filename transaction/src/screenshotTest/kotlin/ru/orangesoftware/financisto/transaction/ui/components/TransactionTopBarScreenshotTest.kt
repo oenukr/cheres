@@ -36,7 +36,7 @@ fun TransactionTopBarUnreconciled24hPreviewTest() {
         TransactionTopBar(
             dateTimeMillis = SampleDateTimeMillis,
             is24HourFormat = true,
-            status = TransactionStatusOption.UR,
+            status = TransactionStatusOption.UNRECONCILED,
             onBackClick = {},
             onDateClick = {},
             onTimeClick = {},

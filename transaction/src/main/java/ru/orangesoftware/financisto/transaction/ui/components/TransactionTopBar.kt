@@ -334,7 +334,7 @@ private fun TransactionTopBarUnreconciledDarkPreview() {
             TransactionTopBar(
                 dateTimeMillis = 1715774400000L,
                 is24HourFormat = true,
-                status = TransactionStatusOption.UR,
+                status = TransactionStatusOption.UNRECONCILED,
                 onBackClick = {},
                 onDateClick = {},
                 onTimeClick = {},

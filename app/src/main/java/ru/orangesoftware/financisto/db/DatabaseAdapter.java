@@ -1371,7 +1371,7 @@ public class DatabaseAdapter extends MyEntityManager {
                 }
                 t.id = -1;
                 t.dateTime = rt.getDateTime().getTime();
-                t.status = TransactionStatus.RS;
+                t.status = TransactionStatus.RESTORED;
                 t.isTemplate = 0;
                 restoredIds[i] = insertOrUpdate(t);
                 t.id = transactionId;

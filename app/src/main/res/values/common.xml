@@ -240,11 +240,11 @@
 	</string-array>
 
 	<string-array name="pref_sms_transaction_status_values">
-		<item>RS</item>
-		<item>PN</item>
-		<item>UR</item>
-		<item>CL</item>
-		<item>RC</item>
+		<item>RESTORED</item>
+		<item>PENDING</item>
+		<item>UNRECONCILED</item>
+		<item>CLEARED</item>
+		<item>RECONCILED</item>
 	</string-array>
 
     <string name="electronic_type_paypal" translatable="false">PayPal</string>

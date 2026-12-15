@@ -107,9 +107,9 @@ data class SplitCategoryCallbacks(
 @Composable
 fun TransactionStatusOption.localizedLabel(): String {
     val resId = when (this) {
-        TransactionStatusOption.RS -> R.string.tx_status_restored
-        TransactionStatusOption.PN -> R.string.tx_status_pending
-        TransactionStatusOption.UR -> R.string.tx_status_unreconciled
+        TransactionStatusOption.RESTORED -> R.string.tx_status_restored
+        TransactionStatusOption.PENDING -> R.string.tx_status_pending
+        TransactionStatusOption.UNRECONCILED -> R.string.tx_status_unreconciled
         TransactionStatusOption.CLEARED -> R.string.tx_status_cleared
         TransactionStatusOption.RECONCILED -> R.string.tx_status_reconciled
     }
