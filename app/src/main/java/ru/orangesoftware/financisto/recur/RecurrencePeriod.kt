@@ -7,7 +7,7 @@ import java.util.Calendar
 class RecurrencePeriod(@JvmField val until: RecurrenceUntil, @JvmField val params: String?) {
 
     fun stateToString(): String {
-        return "${until.name}:$params"
+        return "${until.dbCode}:$params"
     }
 
     fun toRRuleString(startDate: Calendar): String {
@@ -63,16 +63,11 @@ class RecurrencePeriod(@JvmField val until: RecurrenceUntil, @JvmField val param
 
         @JvmStatic
         fun parse(string: String): RecurrencePeriod {
-            // fix for the typo in INDEFINETELY that is used in the database
-            val a = string.replace("INDEFINETELY", "INDEFINITELY").split(":")
+            val a = string.split(":")
             if (a.size < 2) {
                 return noEndDate()
             }
-            return runCatching {
-                RecurrencePeriod(RecurrenceUntil.valueOf(a[0]), a[1])
-            }.getOrElse {
-                noEndDate()
-            }
+            return RecurrencePeriod(RecurrenceUntil.fromCode(a[0]), a[1])
         }
     }
 }

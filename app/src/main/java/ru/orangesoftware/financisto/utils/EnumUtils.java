@@ -59,13 +59,26 @@ public abstract class EnumUtils {
         return a;
     }
 
+	@SuppressWarnings("unchecked")
 	public static <E extends Enum> E selectEnum(Class<E> enumType, String enumValue, E defaultValue) {
+		if (PersistableEnum.class.isAssignableFrom(enumType)) {
+			return (E) selectPersistableEnum(enumType, enumValue, defaultValue);
+		}
 		if (enumValue == null) return defaultValue;
 		E[] constants = enumType.getEnumConstants();
 		for (E e : constants) {
 			if (enumValue.equals(e.name())) return e;
 		}
 		return defaultValue;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T extends Enum<T> & PersistableEnum> T selectPersistableEnum(
+			Class<?> enumType,
+			String enumValue,
+			Object defaultValue
+	) {
+		return PersistableEnums.fromCode((Class<T>) enumType, enumValue, (T) defaultValue);
 	}
 
 }

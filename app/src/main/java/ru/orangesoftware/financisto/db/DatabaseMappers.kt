@@ -156,11 +156,7 @@ fun Cursor.toCurrency(): Currency {
     cur.name = getStringSafe("name") ?: getStringSafe("e_name")
     cur.symbol = getStringSafe("symbol") ?: getStringSafe("e_symbol")
     val symbolFormatStr = getStringSafe("symbol_format") ?: getStringSafe("e_symbol_format")
-    cur.symbolFormat = if (symbolFormatStr != null) {
-        try { SymbolFormat.valueOf(symbolFormatStr) } catch (e: Exception) { SymbolFormat.RS }
-    } else {
-        SymbolFormat.RS
-    }
+    cur.symbolFormat = SymbolFormat.fromCode(symbolFormatStr)
     cur.isDefault = getBooleanSafe("is_default", getBooleanSafe("e_is_default", false))
     cur.decimals = getIntSafe("decimals", getIntSafe("e_decimals", 2))
     cur.decimalSeparator = getStringSafe("decimal_separator") ?: getStringSafe("e_decimal_separator")
@@ -352,7 +348,7 @@ fun Currency.toValues(): ContentValues {
     cv.put("title", title)
     cv.put("name", name)
     cv.put("symbol", symbol)
-    cv.put("symbol_format", symbolFormat.name)
+    cv.put("symbol_format", symbolFormat.dbCode)
     cv.put("is_default", if (isDefault) 1 else 0)
     cv.put("decimals", decimals)
     cv.put("decimal_separator", decimalSeparator)

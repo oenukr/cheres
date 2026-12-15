@@ -86,7 +86,7 @@ public class Transaction extends TransactionBase {
         values.put(TransactionColumns.template_name.name(), templateName);
         values.put(TransactionColumns.recurrence.name(), recurrence);
         values.put(TransactionColumns.notification_options.name(), notificationOptions);
-        values.put(TransactionColumns.status.name(), status.name());
+        values.put(TransactionColumns.status.name(), status.getDbCode());
         values.put(TransactionColumns.attached_picture.name(), attachedPicture);
         values.put(TransactionColumns.is_ccard_payment.name(), isCCardPayment);
         values.put(TransactionColumns.last_recurrence.name(), lastRecurrence);

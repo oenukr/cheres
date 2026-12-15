@@ -23,6 +23,7 @@ import ru.orangesoftware.financisto.activity.BlotterOperations;
 import ru.orangesoftware.financisto.db.DatabaseAdapter;
 import ru.orangesoftware.financisto.model.Account;
 import ru.orangesoftware.financisto.model.AccountType;
+import ru.orangesoftware.financisto.model.AccountUiMapper;
 import ru.orangesoftware.financisto.model.Category;
 import ru.orangesoftware.financisto.model.MyLocation;
 import ru.orangesoftware.financisto.model.Project;
@@ -83,7 +84,7 @@ public class TransactionInfoDialog {
 
     private void createLayoutForTransaction(TransactionInfo ti, LinearLayout layout) {
         Account fromAccount = ti.fromAccount;
-        AccountType formAccountType = AccountType.valueOf(ti.fromAccount.type);
+        AccountType formAccountType = AccountUiMapper.resolvedAccountType(ti.fromAccount);
         add(layout, R.string.account, ti.fromAccount.title, formAccountType);
         if (ti.payee != null) {
             add(layout, R.string.payee, ti.payee.title);
@@ -128,11 +129,11 @@ public class TransactionInfoDialog {
     }
 
     private void createLayoutForTransfer(TransactionInfo ti, LinearLayout layout) {
-        AccountType fromAccountType = AccountType.valueOf(ti.fromAccount.type);
+        AccountType fromAccountType = AccountUiMapper.resolvedAccountType(ti.fromAccount);
         add(layout, R.string.account_from, ti.fromAccount.title, fromAccountType);
         TextView amountView = add(layout, R.string.amount_from, "");
         u.setAmountText(amountView, ti.fromAccount.currency, ti.fromAmount, true);
-        AccountType toAccountType = AccountType.valueOf(ti.toAccount.type);
+        AccountType toAccountType = AccountUiMapper.resolvedAccountType(ti.toAccount);
         add(layout, R.string.account_to, ti.toAccount.title, toAccountType);
         amountView = add(layout, R.string.amount_to, "");
         u.setAmountText(amountView, ti.toAccount.currency, ti.toAmount, true);

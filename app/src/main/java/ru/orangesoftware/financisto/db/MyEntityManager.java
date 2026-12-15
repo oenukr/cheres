@@ -385,14 +385,18 @@ public abstract class MyEntityManager extends EntityManager {
         SQLiteDatabase db = db();
         budget.remoteKey = null;
 
+        Recur recur = RecurUtils.createFromExtraString(budget.recur);
+        Period[] periods = RecurUtils.periods(recur);
+        if (periods == null || periods.length == 0) {
+            throw new IllegalArgumentException("Budget recurrence produced no periods: " + budget.recur);
+        }
+
         db.beginTransaction();
         try {
             if (budget.id > 0) {
                 deleteBudget(budget.id);
             }
             long id = 0;
-            Recur recur = RecurUtils.createFromExtraString(budget.recur);
-            Period[] periods = RecurUtils.periods(recur);
             for (int i = 0; i < periods.length; i++) {
                 Period p = periods[i];
                 budget.id = -1;

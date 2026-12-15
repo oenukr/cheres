@@ -66,6 +66,9 @@ class Recurrence {
     fun createIterator(nowDate: Date): DateRecurrenceIterator {
         return runCatching {
             val rruleString = createRRuleString()
+            if (rruleString.isEmpty()) {
+                return DateRecurrenceIterator.empty()
+            }
             logger.d("Creating iterator for $rruleString")
             startDate?.let { start ->
                 var now = nowDate
@@ -89,7 +92,8 @@ class Recurrence {
                 }.getOrNull()
             } else {
                 startDate?.let { start ->
-                    pat.toRRuleString() + (period?.toRRuleString(start) ?: "")
+                    val patternRRule = pat.toRRuleString()
+                    if (patternRRule.isEmpty()) "" else patternRRule + (period?.toRRuleString(start) ?: "")
                 }
             }
         }.orEmpty()

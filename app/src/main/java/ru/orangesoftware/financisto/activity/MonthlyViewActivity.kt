@@ -19,9 +19,9 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.adapter.CreditCardStatementAdapter
 import ru.orangesoftware.financisto.model.Account
-import ru.orangesoftware.financisto.model.AccountType
 import ru.orangesoftware.financisto.model.Currency
 import ru.orangesoftware.financisto.model.TransactionInfo
+import ru.orangesoftware.financisto.model.toUiState
 import ru.orangesoftware.financisto.utils.MyPreferences
 import ru.orangesoftware.financisto.utils.PinProtection
 import ru.orangesoftware.financisto.utils.Utils
@@ -123,12 +123,14 @@ class MonthlyViewActivity : FragmentActivity() {
         }
 
         account?.let { acc ->
-            isCreditCard = AccountType.valueOf(acc.type).isCreditCard
+            val uiState = acc.toUiState(this)
+            isCreditCard = uiState.accountType.isCreditCard
             currency = acc.currency
 
             if (isCreditCard && isStatementPreview) {
                 val rawTitle = getString(R.string.ccard_statement_title)
-                val accountTitle = acc.title.takeIf { !it.isNullOrEmpty() } ?: acc.cardIssuer.orEmpty()
+                val accountTitle = acc.title.takeIf { !it.isNullOrEmpty() }
+                    ?: (uiState.subtypeLabel ?: uiState.typeLabel)
                 title = rawTitle.replace(getString(R.string.ccard_par), accountTitle)
                 paymentDay = acc.paymentDay
                 closingDay = acc.closingDay
@@ -136,11 +138,7 @@ class MonthlyViewActivity : FragmentActivity() {
                 setCCardTitle()
                 setCCardInterval()
             } else {
-                title = when {
-                    !acc.title.isNullOrEmpty() -> acc.title
-                    isCreditCard -> acc.cardIssuer
-                    else -> getString(AccountType.valueOf(acc.type).titleId)
-                }
+                title = acc.title.takeIf { !it.isNullOrEmpty() } ?: (uiState.subtypeLabel ?: uiState.typeLabel)
                 paymentDay = 1
                 closingDay = DEFAULT_CLOSING_DAY
                 setTitle()

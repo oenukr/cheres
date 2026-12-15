@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package ru.orangesoftware.financisto.activity;
 
-import static ru.orangesoftware.financisto.utils.EnumUtils.selectEnum;
 import static ru.orangesoftware.financisto.utils.Utils.text;
 
 import android.content.Intent;
@@ -26,6 +25,7 @@ import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.adapter.EntityEnumAdapter;
 import ru.orangesoftware.financisto.model.Account;
 import ru.orangesoftware.financisto.model.AccountType;
+import ru.orangesoftware.financisto.model.AccountUiMapper;
 import ru.orangesoftware.financisto.model.CardIssuer;
 import ru.orangesoftware.financisto.model.Currency;
 import ru.orangesoftware.financisto.model.ElectronicPaymentType;
@@ -156,7 +156,7 @@ public class AccountActivity extends AbstractActivity {
                     this.account = new Account();
                 }
             } else {
-                selectAccountType(AccountType.valueOf(account.type));
+                selectAccountType(AccountUiMapper.resolvedAccountType(account));
             }
         }
 
@@ -189,7 +189,7 @@ public class AccountActivity extends AbstractActivity {
                 accountTitle.setError(getString(R.string.title));
                 return;
             }
-            AccountType type = AccountType.valueOf(account.type);
+            AccountType type = AccountUiMapper.resolvedAccountType(account);
             if (type.getHasIssuer()) {
                 account.issuer = Utils.text(issuerName);
             }
@@ -256,13 +256,14 @@ public class AccountActivity extends AbstractActivity {
         if (id == R.id.is_included_into_totals) {
             isIncludedIntoTotals.performClick();
         } else if (id == R.id.account_type) {
-            activityLayout.selectPosition(this, R.id.account_type, R.string.account_type, accountTypeAdapter, AccountType.valueOf(account.type).ordinal());
+            activityLayout.selectPosition(this, R.id.account_type, R.string.account_type, accountTypeAdapter,
+                    AccountUiMapper.resolvedAccountType(account).ordinal());
         } else if (id == R.id.card_issuer) {
             activityLayout.selectPosition(this, R.id.card_issuer, R.string.card_issuer, cardIssuerAdapter,
-                    account.cardIssuer != null ? CardIssuer.valueOf(account.cardIssuer).ordinal() : 0);
+                    AccountUiMapper.resolvedCardIssuer(account).ordinal());
         } else if (id == R.id.electronic_payment_type) {
             activityLayout.selectPosition(this, R.id.electronic_payment_type, R.string.electronic_payment_type, electronicPaymentAdapter,
-                    selectEnum(ElectronicPaymentType.class, account.cardIssuer, ElectronicPaymentType.PAYPAL).ordinal());
+                    AccountUiMapper.resolvedElectronicPaymentType(account).ordinal());
         } else if (id == R.id.currency) {
             activityLayout.select(this, R.id.currency, R.string.currency, currencyCursor, currencyAdapter,
                     "_id", account.currency != null ? account.currency.id : -1);
@@ -318,11 +319,11 @@ public class AccountActivity extends AbstractActivity {
         setVisibility(paymentDayNode, type.isCreditCard() ? View.VISIBLE : View.GONE);
 
         setVisibility(limitAmountView, type == AccountType.CREDIT_CARD ? View.VISIBLE : View.GONE);
-        account.type = type.name();
+        AccountUiMapper.assignAccountType(account, type);
         if (type.isCard()) {
-            selectCardIssuer(selectEnum(CardIssuer.class, account.cardIssuer, CardIssuer.DEFAULT));
+            selectCardIssuer(AccountUiMapper.resolvedCardIssuer(account));
         } else if (type.isElectronic()) {
-            selectElectronicType(selectEnum(ElectronicPaymentType.class, account.cardIssuer, ElectronicPaymentType.PAYPAL));
+            selectElectronicType(AccountUiMapper.resolvedElectronicPaymentType(account));
         } else {
             account.cardIssuer = null;
         }
@@ -330,12 +331,12 @@ public class AccountActivity extends AbstractActivity {
 
     private void selectCardIssuer(CardIssuer issuer) {
         updateNode(cardIssuerNode, issuer);
-        account.cardIssuer = issuer.name();
+        AccountUiMapper.assignCardIssuer(account, issuer);
     }
 
     private void selectElectronicType(ElectronicPaymentType paymentType) {
         updateNode(electronicPaymentNode, paymentType);
-        account.cardIssuer = paymentType.name();
+        AccountUiMapper.assignElectronicPaymentType(account, paymentType);
     }
 
     private void updateNode(View note, EntityEnum enumItem) {
@@ -360,7 +361,7 @@ public class AccountActivity extends AbstractActivity {
     }
 
     private void editAccount() {
-        selectAccountType(AccountType.valueOf(account.type));
+        selectAccountType(AccountUiMapper.resolvedAccountType(account));
         selectCurrency(account.currency);
         accountTitle.setText(account.title);
         issuerName.setText(account.issuer);

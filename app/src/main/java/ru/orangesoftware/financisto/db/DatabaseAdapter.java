@@ -1281,7 +1281,7 @@ public class DatabaseAdapter extends MyEntityManager {
      * @param ids selected transactions' ids
      */
     public void clearSelectedTransactions(long[] ids) {
-        String sql = "UPDATE " + TRANSACTION_TABLE + " SET " + TransactionColumns.status + "='" + TransactionStatus.CLEARED + "'";
+        String sql = "UPDATE " + TRANSACTION_TABLE + " SET " + TransactionColumns.status + "='" + TransactionStatus.CLEARED.getDbCode() + "'";
         runInTransaction(sql, ids);
     }
 
@@ -1291,7 +1291,7 @@ public class DatabaseAdapter extends MyEntityManager {
      * @param ids selected transactions' ids
      */
     public void reconcileSelectedTransactions(long[] ids) {
-        String sql = "UPDATE " + TRANSACTION_TABLE + " SET " + TransactionColumns.status + "='" + TransactionStatus.RECONCILED + "'";
+        String sql = "UPDATE " + TRANSACTION_TABLE + " SET " + TransactionColumns.status + "='" + TransactionStatus.RECONCILED.getDbCode() + "'";
         runInTransaction(sql, ids);
     }
 

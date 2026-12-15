@@ -24,9 +24,13 @@ import ru.orangesoftware.financisto.export.Export;
 import ru.orangesoftware.financisto.filter.WhereFilter;
 import ru.orangesoftware.financisto.model.Account;
 import ru.orangesoftware.financisto.model.AccountType;
+import ru.orangesoftware.financisto.model.AccountUiMapper;
 import ru.orangesoftware.financisto.model.Attribute;
+import ru.orangesoftware.financisto.model.CardIssuer;
+import ru.orangesoftware.financisto.model.Currency;
 import ru.orangesoftware.financisto.model.ElectronicPaymentType;
 import ru.orangesoftware.financisto.model.MyLocation;
+import ru.orangesoftware.financisto.model.SymbolFormat;
 import ru.orangesoftware.financisto.model.Transaction;
 import ru.orangesoftware.financisto.model.TransactionInfo;
 import ru.orangesoftware.financisto.model.TransactionStatus;
@@ -284,6 +288,70 @@ public class LegacyDatabaseRestoreTest extends AbstractDbTest {
     }
 
     @Test
+    public void should_normalize_account_types_issuers_and_symbol_formats_on_restore_and_unmigrated_read() throws Exception {
+        String backupFileContent = "PACKAGE:ru.orangesoftware.financisto\n" +
+                "VERSION_CODE:88\n" +
+                "VERSION_NAME:1.6.6\n" +
+                "DATABASE_VERSION:204\n" +
+                "#START\n" +
+                "$ENTITY:currency\n" +
+                "_id:3\n" +
+                "name:EUR\n" +
+                "title:European Euro\n" +
+                "symbol:e\n" +
+                "is_default:0\n" +
+                "decimals:2\n" +
+                "symbol_format:UNKNOWN_FORMAT\n" +
+                "$$\n" +
+                "$ENTITY:account\n" +
+                "_id:20\n" +
+                "title:Legacy Card\n" +
+                "creation_date:1399552438975\n" +
+                "currency_id:3\n" +
+                "type:CREDIT_CARD\n" +
+                "card_issuer:UNKNOWN_ISSUER\n" +
+                "is_active:1\n" +
+                "$$\n" +
+                "$ENTITY:account\n" +
+                "_id:21\n" +
+                "title:Legacy Wallet\n" +
+                "creation_date:1399552438975\n" +
+                "currency_id:3\n" +
+                "type:ELECTRONIC\n" +
+                "card_issuer:UNKNOWN_WALLET\n" +
+                "is_active:1\n" +
+                "$$\n" +
+                "#END";
+
+        restoreDatabase(backupFileContent);
+
+        Currency restoredCurrency = db.get(Currency.class, 3L);
+        assertNotNull(restoredCurrency);
+        assertEquals(SymbolFormat.RS, restoredCurrency.symbolFormat);
+
+        Account card = db.getAccount(20L);
+        assertNotNull(card);
+        assertEquals(AccountType.CREDIT_CARD.getDbCode(), card.type);
+        assertEquals(CardIssuer.DEFAULT.getDbCode(), card.cardIssuer);
+
+        Account wallet = db.getAccount(21L);
+        assertNotNull(wallet);
+        assertEquals(AccountType.ELECTRONIC.getDbCode(), wallet.type);
+        assertEquals(ElectronicPaymentType.PAYPAL.getDbCode(), wallet.cardIssuer);
+
+        // Simulate unmigrated SQLite rows written directly outside DatabaseImport.
+        db.db().execSQL("UPDATE account SET type='PAYPAL', card_issuer='VISA' WHERE _id=21");
+        db.db().execSQL("UPDATE currency SET symbol_format='BOGUS' WHERE _id=3");
+
+        Account unmigratedPaypal = db.getAccount(21L);
+        assertEquals(AccountType.ELECTRONIC, AccountUiMapper.resolvedAccountType(unmigratedPaypal));
+        assertEquals(ElectronicPaymentType.PAYPAL, AccountUiMapper.resolvedElectronicPaymentType(unmigratedPaypal));
+
+        Currency unmigratedCurrency = db.get(Currency.class, 3L);
+        assertEquals(SymbolFormat.RS, unmigratedCurrency.symbolFormat);
+    }
+
+    @Test
     public void should_parse_unmigrated_legacy_short_rows_without_crashing() throws Exception {
         // given
         restoreDatabase(legacyStatusBackupPayload());
@@ -322,6 +390,56 @@ public class LegacyDatabaseRestoreTest extends AbstractDbTest {
         assertEquals(TransactionStatus.UNRECONCILED, orbById.get(2433L));
         assertEquals(TransactionStatus.PENDING, orbById.get(2434L));
         assertEquals(TransactionStatus.RESTORED, orbById.get(2435L));
+    }
+
+    @Test
+    public void should_convert_legacy_card_account_types_to_debit_card_with_card_issuer() throws Exception {
+        String[] legacyTypes = {"VISA", "VISA_ELECTRON", "MASTERCARD", "MAESTRO", "AMEX"};
+        StringBuilder backup = new StringBuilder()
+                .append("PACKAGE:ru.orangesoftware.financisto\n")
+                .append("VERSION_CODE:88\n")
+                .append("VERSION_NAME:1.6.6\n")
+                .append("DATABASE_VERSION:204\n")
+                .append("#START\n")
+                .append("$ENTITY:currency\n")
+                .append("_id:3\n")
+                .append("name:EUR\n")
+                .append("title:European Euro\n")
+                .append("symbol:e\n")
+                .append("is_default:0\n")
+                .append("decimals:2\n")
+                .append("symbol_format:RS\n")
+                .append("$$\n");
+        for (int i = 0; i < legacyTypes.length; i++) {
+            long id = 100L + i;
+            backup.append("$ENTITY:account\n")
+                    .append("_id:").append(id).append("\n")
+                    .append("title:Card ").append(legacyTypes[i]).append("\n")
+                    .append("creation_date:1399552438975\n")
+                    .append("currency_id:3\n")
+                    .append("total_amount:0\n")
+                    .append("type:").append(legacyTypes[i]).append("\n")
+                    .append("sort_order:").append(i).append("\n")
+                    .append("is_active:1\n")
+                    .append("is_include_into_totals:1\n")
+                    .append("last_category_id:0\n")
+                    .append("last_account_id:0\n")
+                    .append("total_limit:0\n")
+                    .append("closing_day:0\n")
+                    .append("payment_day:0\n")
+                    .append("last_transaction_date:1399552438985\n")
+                    .append("$$\n");
+        }
+        backup.append("#END");
+
+        restoreDatabase(backup.toString());
+
+        for (int i = 0; i < legacyTypes.length; i++) {
+            Account account = db.getAccount(100L + i);
+            assertNotNull(account);
+            assertEquals(AccountType.DEBIT_CARD.getDbCode(), account.type);
+            assertEquals(CardIssuer.fromCode(legacyTypes[i]).getDbCode(), account.cardIssuer);
+        }
     }
 
     private void assertBlotterCursorStatuses() {

@@ -21,6 +21,8 @@ import ru.orangesoftware.financisto.activity.AccountListActivity;
 import ru.orangesoftware.financisto.db.DatabaseAdapter;
 import ru.orangesoftware.financisto.model.Account;
 import ru.orangesoftware.financisto.model.AccountType;
+import ru.orangesoftware.financisto.model.AccountUiMapper;
+import ru.orangesoftware.financisto.model.AccountUiState;
 import ru.orangesoftware.financisto.model.CardIssuer;
 import ru.orangesoftware.financisto.utils.Utils;
 import ru.orangesoftware.financisto.view.NodeInflater;
@@ -69,17 +71,17 @@ public class AccountInfoDialog {
 
         titleLabel.setText(a.title);
 
-        AccountType type = AccountType.valueOf(a.type);
-        titleData.setText(type.getTitleId());
-        titleIcon.setImageResource(type.getIconId());
+        AccountUiState uiState = AccountUiMapper.toUiState(a, parentActivity);
+        titleData.setText(uiState.getTypeLabel());
+        titleIcon.setImageResource(uiState.getAccountType().getIconId());
 
         return titleView;
     }
 
     private void createNodes(Account a, LinearLayout layout) {
-        AccountType type = AccountType.valueOf(a.type);
+        AccountType type = AccountUiMapper.resolvedAccountType(a);
         if (type.isCard()) {
-            CardIssuer issuer = CardIssuer.valueOf(a.cardIssuer);
+            CardIssuer issuer = AccountUiMapper.resolvedCardIssuer(a);
             add(layout, R.string.issuer, issuerTitle(a), issuer);
         }
         add(layout, R.string.currency, a.currency.title);

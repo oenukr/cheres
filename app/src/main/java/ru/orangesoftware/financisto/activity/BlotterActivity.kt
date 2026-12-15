@@ -32,7 +32,7 @@ import ru.orangesoftware.financisto.blotter.BlotterTotalCalculationTask
 import ru.orangesoftware.financisto.blotter.TotalCalculationTask
 import ru.orangesoftware.financisto.dialog.TransactionInfoDialog
 import ru.orangesoftware.financisto.filter.WhereFilter
-import ru.orangesoftware.financisto.model.AccountType
+import ru.orangesoftware.financisto.model.resolvedAccountType
 import ru.orangesoftware.financisto.transaction.TransactionEntryRouter
 import ru.orangesoftware.financisto.transaction.model.TransactionMode
 import ru.orangesoftware.financisto.utils.IntegrityCheckRunningBalance
@@ -253,7 +253,7 @@ open class BlotterActivity : AbstractListActivity {
                 if (accountId != -1L) {
                     val account = db.getAccount(accountId)
                     if (account != null) {
-                        val type = AccountType.valueOf(account.type)
+                        val type = account.resolvedAccountType()
                         val menuInflater = menuInflater
                         if (type.isCreditCard) {
                             menuInflater.inflate(R.menu.ccard_blotter_menu, popupMenu.menu)

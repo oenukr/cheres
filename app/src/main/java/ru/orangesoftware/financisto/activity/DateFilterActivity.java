@@ -74,7 +74,7 @@ public class DateFilterActivity extends Activity {
 		bOk.setOnClickListener(v -> {
 			Intent data = new Intent();
 			PeriodType period = periods[spinnerPeriodType.getSelectedItemPosition()];
-			data.putExtra(EXTRA_FILTER_PERIOD_TYPE, period.name());
+			data.putExtra(EXTRA_FILTER_PERIOD_TYPE, period.getDbCode());
 			data.putExtra(EXTRA_FILTER_PERIOD_FROM, cFrom.getTimeInMillis());
 			data.putExtra(EXTRA_FILTER_PERIOD_TO, cTo.getTimeInMillis());
 			setResult(RESULT_OK, data);

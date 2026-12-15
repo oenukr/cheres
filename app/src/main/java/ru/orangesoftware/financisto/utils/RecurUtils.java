@@ -16,6 +16,7 @@ import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.datetime.DateUtils;
 import ru.orangesoftware.financisto.datetime.Period;
 import ru.orangesoftware.financisto.datetime.PeriodType;
+import timber.log.Timber;
 
 public class RecurUtils {
 
@@ -25,11 +26,11 @@ public class RecurUtils {
 		int getLayoutId();
 	}
 	
-	public enum RecurInterval implements Layoutable, LocalizableEnum {
-		NO_RECUR(0, R.string.recur_interval_no_recur),
-		EVERY_X_DAY(R.layout.recur_every_x_day, R.string.recur_interval_every_x_day),
-		DAILY(0, R.string.recur_interval_daily),
-		WEEKLY(R.layout.recur_weekly, R.string.recur_interval_weekly){
+	public enum RecurInterval implements Layoutable, LocalizableEnum, PersistableEnum {
+		NO_RECUR(0, R.string.recur_interval_no_recur, "NO_RECUR"),
+		EVERY_X_DAY(R.layout.recur_every_x_day, R.string.recur_interval_every_x_day, "EVERY_X_DAY"),
+		DAILY(0, R.string.recur_interval_daily, "DAILY"),
+		WEEKLY(R.layout.recur_weekly, R.string.recur_interval_weekly, "WEEKLY"){
 			@Override
 			public Period next(long startDate) {
 				Calendar c = Calendar.getInstance();
@@ -40,7 +41,7 @@ public class RecurUtils {
 				return new Period(PeriodType.CUSTOM, startDate, endDate);
 			}
 		},		
-		MONTHLY(0, R.string.recur_interval_monthly){
+		MONTHLY(0, R.string.recur_interval_monthly, "MONTHLY"){
 			@Override
 			public Period next(long startDate) {
 				Calendar c = Calendar.getInstance();
@@ -52,15 +53,17 @@ public class RecurUtils {
 				return new Period(PeriodType.CUSTOM, startDate, endDate);
 			}
 		},
-		SEMI_MONTHLY(R.layout.recur_semi_monthly, R.string.recur_interval_semi_monthly),
-		YEARLY(0, R.string.recur_interval_yearly);		
+		SEMI_MONTHLY(R.layout.recur_semi_monthly, R.string.recur_interval_semi_monthly, "SEMI_MONTHLY"),
+		YEARLY(0, R.string.recur_interval_yearly, "YEARLY");		
 		
 		private final int layoutId;
 		private final int titleId;
+		private final String dbCode;
 		
-		RecurInterval(int layoutId, int titleId) {
+		RecurInterval(int layoutId, int titleId, String dbCode) {
 			this.layoutId = layoutId;
 			this.titleId = titleId;
+			this.dbCode = dbCode;
 		}
 
 		@Override
@@ -79,13 +82,28 @@ public class RecurUtils {
 			return name();
 		}
 
+		@NonNull
+		@Override
+		public String getDbCode() {
+			return dbCode;
+		}
+
+		public static RecurInterval fromCodeOrNull(String raw) {
+			return PersistableEnums.fromCodeOrNull(values(), raw);
+		}
+
+		@NonNull
+		public static RecurInterval fromCode(String raw) {
+			return PersistableEnums.fromCode(values(), raw, NO_RECUR, "RecurInterval");
+		}
+
 		public Period next(long startDate) {
 			throw new UnsupportedOperationException();
 		}
 	}
 
-	public enum RecurPeriod implements Layoutable, LocalizableEnum {
-		STOPS_ON_DATE(R.layout.recur_stops_on_date, R.string.recur_stops_on_date){
+	public enum RecurPeriod implements Layoutable, LocalizableEnum, PersistableEnum {
+		STOPS_ON_DATE(R.layout.recur_stops_on_date, R.string.recur_stops_on_date, "STOPS_ON_DATE"){
 			@Override
 			public String toSummary(Context context, long param) {
 				DateFormat df = DateUtils.getShortDateFormat(context);
@@ -93,14 +111,20 @@ public class RecurUtils {
 			}			
 			@Override
 			public Period[] repeat(RecurInterval interval, long startDate, long periodParam) {
-				long endDate = 0;
+				if (startDate > periodParam) {
+					return new Period[0];
+				}
 				LinkedList<Period> periods = new LinkedList<>();
-				while (endDate < periodParam) {
+				long endDate;
+				do {
 					Period p = interval.next(startDate);
-					startDate = p.getEnd() + 1;
 					endDate = p.getEnd();
 					periods.add(p);
-				}
+					if (endDate == Long.MAX_VALUE) {
+						break;
+					}
+					startDate = endDate + 1;
+				} while (endDate < periodParam);
 				return periods.toArray(new Period[0]);
 			}
 		},
@@ -110,7 +134,7 @@ public class RecurUtils {
 //				return context.getString(R.string.recur_indefinitely);
 //			}
 //		},
-		EXACTLY_TIMES(R.layout.recur_exactly_n_times, R.string.recur_exactly_n_times){
+		EXACTLY_TIMES(R.layout.recur_exactly_n_times, R.string.recur_exactly_n_times, "EXACTLY_TIMES"){
 			@Override
 			public String toSummary(Context context, long param) {
 				return String.format(context.getString(R.string.recur_exactly_n_times_summary), param);
@@ -129,10 +153,12 @@ public class RecurUtils {
 
 		private final int layoutId;
 		private final int titleId;
+		private final String dbCode;
 		
-		RecurPeriod(int layoutId, int titleId) {
+		RecurPeriod(int layoutId, int titleId, String dbCode) {
 			this.layoutId = layoutId;
 			this.titleId = titleId;
+			this.dbCode = dbCode;
 		}
 
 		@Override
@@ -149,6 +175,21 @@ public class RecurUtils {
 		@Override
 		public String getName() {
 			return name();
+		}
+
+		@NonNull
+		@Override
+		public String getDbCode() {
+			return dbCode;
+		}
+
+		public static RecurPeriod fromCodeOrNull(String raw) {
+			return PersistableEnums.fromCodeOrNull(values(), raw);
+		}
+
+		@NonNull
+		public static RecurPeriod fromCode(String raw) {
+			return PersistableEnums.fromCode(values(), raw, EXACTLY_TIMES, "RecurPeriod");
 		}
 		
 		public abstract String toSummary(Context context, long param);
@@ -167,8 +208,12 @@ public class RecurUtils {
 		protected Recur(RecurInterval interval, HashMap<String, String> values) {
 			this.interval = interval;
 			this.startDate = getLong(values, "startDate");
-			this.period = RecurPeriod.valueOf(values.get("period"));
-			this.periodParam = getLong(values, "periodParam");
+			this.period = RecurPeriod.fromCode(values.get("period"));
+			if (this.period == RecurPeriod.STOPS_ON_DATE) {
+				this.periodParam = getRequiredLong(values, "periodParam");
+			} else {
+				this.periodParam = getLong(values, "periodParam");
+			}
 		}
 		
 		public Recur(RecurInterval interval) {
@@ -182,9 +227,9 @@ public class RecurUtils {
 		@Override
 		public String toString() {
 			StringBuilder sb = new StringBuilder();
-			sb.append(interval.name()).append(",");
+			sb.append(interval.getDbCode()).append(",");
 			sb.append("startDate=").append(startDate).append(",");
-			sb.append("period=").append(period.name()).append(",");
+			sb.append("period=").append(period.getDbCode()).append(",");
 			sb.append("periodParam=").append(periodParam).append(",");
 			toString(sb);
 			return sb.toString();
@@ -275,19 +320,36 @@ public class RecurUtils {
 		}
 	}
 
-	public enum DayOfWeek {
-		SUN(R.id.daySun), 
-		MON(R.id.dayMon), 
-		TUE(R.id.dayTue), 
-		WED(R.id.dayWed), 
-		THR(R.id.dayThr), 
-		FRI(R.id.dayFri), 
-		SAT(R.id.daySat);
+	public enum DayOfWeek implements PersistableEnum {
+		SUN(R.id.daySun, "SUN"), 
+		MON(R.id.dayMon, "MON"), 
+		TUE(R.id.dayTue, "TUE"), 
+		WED(R.id.dayWed, "WED"), 
+		THR(R.id.dayThr, "THR"), 
+		FRI(R.id.dayFri, "FRI"), 
+		SAT(R.id.daySat, "SAT");
 		
 		public final int checkboxId;
+		private final String dbCode;
 		
-		DayOfWeek(int checkboxId) {
+		DayOfWeek(int checkboxId, String dbCode) {
 			this.checkboxId = checkboxId;
+			this.dbCode = dbCode;
+		}
+
+		@NonNull
+		@Override
+		public String getDbCode() {
+			return dbCode;
+		}
+
+		public static DayOfWeek fromCodeOrNull(String raw) {
+			return PersistableEnums.fromCodeOrNull(values(), raw);
+		}
+
+		@NonNull
+		public static DayOfWeek fromCode(String raw) {
+			return PersistableEnums.fromCode(values(), raw, MON, "DayOfWeek");
 		}
 		
 	}
@@ -303,7 +365,12 @@ public class RecurUtils {
 			if (!Utils.isEmpty(s)) {
 				String[] a = s.split(",");
 				for (String d : a) {
-					days.add(DayOfWeek.valueOf(d));
+					DayOfWeek day = DayOfWeek.fromCodeOrNull(d);
+					if (day != null) {
+						days.add(day);
+					} else if (d != null && !d.trim().isEmpty()) {
+						Timber.w("Unrecognized persisted DayOfWeek code '%s'; skipping", d);
+					}
 				}
 			}
 		}
@@ -323,7 +390,7 @@ public class RecurUtils {
 				if (appendComma) {
 					sb.append(",");
 				}
-				sb.append(d.name());
+				sb.append(d.getDbCode());
 				appendComma = true;
 			}
 		}
@@ -394,7 +461,7 @@ public class RecurUtils {
 			return new NoRecur();
 		}
 		String[] a = extra.split(",");
-		RecurInterval interval = RecurInterval.valueOf(a[0]);
+		RecurInterval interval = RecurInterval.fromCode(a[0]);
 		HashMap<String, String> values = toMap(a);
 		switch (interval) {
 		case NO_RECUR:
@@ -447,12 +514,42 @@ public class RecurUtils {
 		return map;
 	}
 	
+	private static long getRequiredLong(HashMap<String, String> values, String key) {
+		String value = values.get(key);
+		if (value == null || value.trim().isEmpty()) {
+			throw new IllegalArgumentException("Missing required value for key '" + key + "'");
+		}
+		try {
+			return Long.parseLong(value.trim());
+		} catch (NumberFormatException e) {
+			throw new IllegalArgumentException("Invalid long value '" + value + "' for key '" + key + "'", e);
+		}
+	}
+
 	private static long getLong(HashMap<String, String> values, String string) {
-		return Long.parseLong(values.get(string));
+		String value = values.get(string);
+		if (value == null) {
+			return 0L;
+		}
+		try {
+			return Long.parseLong(value);
+		} catch (NumberFormatException e) {
+			Timber.w("Invalid long value '%s' for key '%s'", value, string);
+			return 0L;
+		}
 	}
 
 	private static int getInt(HashMap<String, String> values, String string) {
-		return Integer.parseInt(values.get(string));
+		String value = values.get(string);
+		if (value == null) {
+			return 0;
+		}
+		try {
+			return Integer.parseInt(value);
+		} catch (NumberFormatException e) {
+			Timber.w("Invalid int value '%s' for key '%s'", value, string);
+			return 0;
+		}
 	}
 
 
@@ -472,6 +569,9 @@ public class RecurUtils {
 		if (interval == RecurInterval.NO_RECUR) {
 			if (period != RecurPeriod.STOPS_ON_DATE) {
                 return new Period[]{PeriodType.THIS_MONTH.calculatePeriod()};
+			}
+			if (recur.startDate > recur.periodParam) {
+				return new Period[0];
 			}
 			return new Period[]{new Period(PeriodType.CUSTOM, recur.startDate, recur.periodParam)};
 		} else {

@@ -37,7 +37,7 @@ class FinancistoTransactionRepository(
     override suspend fun loadCatalog(editingTransactionId: Long?): TransactionCatalog = withContext(ioDispatcher) {
         val editedTx = editingTransactionId?.takeIf { it > 0L }?.let { loadNormalizedParent(it) }
         TransactionCatalog(
-            accounts = FinancistoTransactionMapper.loadAccounts(db, editedTx),
+            accounts = FinancistoTransactionMapper.loadAccounts(context, db, editedTx),
             currencies = FinancistoTransactionMapper.loadCurrencies(db),
             categories = FinancistoTransactionMapper.loadCategories(db),
             payees = FinancistoTransactionMapper.loadPayees(db, editedTx),

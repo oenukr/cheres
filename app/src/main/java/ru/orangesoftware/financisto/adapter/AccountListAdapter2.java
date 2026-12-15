@@ -21,8 +21,8 @@ import ru.orangesoftware.financisto.datetime.DateUtils;
 import ru.orangesoftware.financisto.db.DatabaseAdapter;
 import ru.orangesoftware.financisto.model.Account;
 import ru.orangesoftware.financisto.model.AccountType;
-import ru.orangesoftware.financisto.model.CardIssuer;
-import ru.orangesoftware.financisto.model.ElectronicPaymentType;
+import ru.orangesoftware.financisto.model.AccountUiMapper;
+import ru.orangesoftware.financisto.model.AccountUiState;
 import ru.orangesoftware.financisto.utils.MyPreferences;
 import ru.orangesoftware.financisto.utils.Utils;
 
@@ -54,16 +54,9 @@ public class AccountListAdapter2 extends ResourceCursorAdapter {
 
         v.centerView.setText(a.title);
 
-        AccountType type = AccountType.valueOf(a.type);
-        if (type.isCard() && a.cardIssuer != null) {
-            CardIssuer cardIssuer = CardIssuer.valueOf(a.cardIssuer);
-            v.iconView.setImageResource(cardIssuer.getIconId());
-        } else if (type.isElectronic() && a.cardIssuer != null) {
-            ElectronicPaymentType paymentType = ElectronicPaymentType.valueOf(a.cardIssuer);
-            v.iconView.setImageResource(paymentType.getIconId());
-        } else {
-            v.iconView.setImageResource(type.getIconId());
-        }
+        AccountUiState uiState = AccountUiMapper.toUiState(a, context);
+        AccountType type = uiState.getAccountType();
+        v.iconView.setImageResource(uiState.getIconResId());
         if (a.isActive) {
             v.iconView.getDrawable().mutate().setAlpha(0xFF);
             v.iconOverView.setVisibility(View.INVISIBLE);
@@ -80,7 +73,7 @@ public class AccountListAdapter2 extends ResourceCursorAdapter {
             sb.append(" #").append(a.number);
         }
         if (sb.length() == 0) {
-            sb.append(context.getString(type.getTitleId()));
+            sb.append(uiState.getTypeLabel());
         }
         v.topView.setText(sb.toString());
 

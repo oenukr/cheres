@@ -29,6 +29,7 @@ import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.datetime.DateUtils;
 import ru.orangesoftware.financisto.utils.LocalizableEnum;
 import ru.orangesoftware.financisto.utils.MyPreferences;
+import ru.orangesoftware.financisto.utils.PersistableEnum;
 import ru.orangesoftware.financisto.utils.PinProtection;
 import ru.orangesoftware.financisto.utils.RecurUtils;
 import ru.orangesoftware.financisto.utils.RecurUtils.DayOfWeek;
@@ -40,6 +41,7 @@ import ru.orangesoftware.financisto.utils.RecurUtils.RecurPeriod;
 import ru.orangesoftware.financisto.utils.RecurUtils.SemiMonthly;
 import ru.orangesoftware.financisto.utils.RecurUtils.Weekly;
 import ru.orangesoftware.financisto.utils.Utils;
+import timber.log.Timber;
 
 public class RecurActivity extends FragmentActivity {
 
@@ -110,7 +112,11 @@ public class RecurActivity extends FragmentActivity {
         if (intent != null) {
             String extra = intent.getStringExtra(EXTRA_RECUR);
             if (extra != null) {
-                recur = RecurUtils.createFromExtraString(extra);
+                try {
+                    recur = RecurUtils.createFromExtraString(extra);
+                } catch (IllegalArgumentException e) {
+                    Timber.w(e, "Failed to parse recurrence extra '%s'; using default", extra);
+                }
             }
         }
         editRecur(recur);
@@ -187,7 +193,9 @@ public class RecurActivity extends FragmentActivity {
         for (int i = 0; i < length; i++) {
             LocalizableEnum x = a[i];
             String title = getString(x.getTitleId());
-            String value = x.getName();
+            String value = x instanceof PersistableEnum
+                    ? ((PersistableEnum) x).getDbCode()
+                    : x.getName();
             items[i] = new SpinnerItem(title, value);
         }
         ArrayAdapter<SpinnerItem> adapter = new ArrayAdapter<>(this, R.layout.themed_spinner_item, items);
@@ -196,7 +204,7 @@ public class RecurActivity extends FragmentActivity {
     }
 
     protected RecurInterval getRecurInterval(Object item) {
-        return RecurInterval.valueOf(((SpinnerItem) item).value);
+        return RecurInterval.fromCode(((SpinnerItem) item).value);
     }
 
     protected boolean updateInterval(Recur r) {
@@ -265,7 +273,7 @@ public class RecurActivity extends FragmentActivity {
         int count = adapter.getCount();
         for (int i = 0; i < count; i++) {
             SpinnerItem item = (SpinnerItem) adapter.getItem(i);
-            if (interval == RecurInterval.valueOf(item.value)) {
+            if (interval == RecurInterval.fromCode(item.value)) {
                 sInterval.setSelection(i);
                 break;
             }
@@ -379,7 +387,18 @@ public class RecurActivity extends FragmentActivity {
             showError(e, R.string.recur_error_specify_times);
             return false;
         }
-        r.periodParam = Long.parseLong(Utils.text(e));
+        long times;
+        try {
+            times = Long.parseLong(Utils.text(e));
+        } catch (NumberFormatException ex) {
+            showError(e, R.string.recur_error_specify_times);
+            return false;
+        }
+        if (times <= 0L) {
+            showError(e, R.string.recur_error_specify_times);
+            return false;
+        }
+        r.periodParam = times;
         return true;
     }
 

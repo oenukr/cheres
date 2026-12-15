@@ -35,8 +35,8 @@ public class CategoryReport extends Report {
 		WhereFilter filter = createFilterForSubCategory(db, parentFilter, id);
 		Intent intent = new Intent(context, ReportActivity.class);
 		filter.toIntent(intent);
-		intent.putExtra(ReportsListActivity.EXTRA_REPORT_TYPE, ReportType.BY_SUB_CATEGORY.name());
-		intent.putExtra(ReportActivity.FILTER_INCOME_EXPENSE, incomeExpense.name());
+		intent.putExtra(ReportsListActivity.EXTRA_REPORT_TYPE, ReportType.BY_SUB_CATEGORY.getDbCode());
+		intent.putExtra(ReportActivity.FILTER_INCOME_EXPENSE, incomeExpense.getDbCode());
 		return intent;
 	}
 
