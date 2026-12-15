@@ -33,16 +33,18 @@ public class MyPreferences {
     private static final String ENTITY_SELECTOR_FILTER = "filter";
 
     public enum AccountSortOrder implements PersistableEnum {
-        SORT_ORDER_ASC("sortOrder", true),
-        SORT_ORDER_DESC("sortOrder", false),
-        NAME("title", true),
-        LAST_TRANSACTION_ASC("lastTransactionDate", true),
-        LAST_TRANSACTION_DESC("lastTransactionDate", false);
+        SORT_ORDER_ASC("SORT_ORDER_ASC", "sortOrder", true),
+        SORT_ORDER_DESC("SORT_ORDER_DESC", "sortOrder", false),
+        NAME("NAME", "title", true),
+        LAST_TRANSACTION_ASC("LAST_TRANSACTION_ASC", "lastTransactionDate", true),
+        LAST_TRANSACTION_DESC("LAST_TRANSACTION_DESC", "lastTransactionDate", false);
 
+        private final String dbCode;
         public final String property;
         public final boolean asc;
 
-        AccountSortOrder(String property, boolean asc) {
+        AccountSortOrder(String dbCode, String property, boolean asc) {
+            this.dbCode = dbCode;
             this.property = property;
             this.asc = asc;
         }
@@ -50,7 +52,7 @@ public class MyPreferences {
         @NonNull
         @Override
         public String getDbCode() {
-            return name();
+            return dbCode;
         }
 
         @NonNull
@@ -71,8 +73,8 @@ public class MyPreferences {
     }
 
     public enum LocationsSortOrder implements PersistableEnum {
-        FREQUENCY("count", false),
-        TITLE("title", true) {
+        FREQUENCY("FREQUENCY", "count", false),
+        TITLE("TITLE", "title", true) {
             @NonNull
             @Override
             public Set<String> getLegacyCodes() {
@@ -80,10 +82,12 @@ public class MyPreferences {
             }
         };
 
+        private final String dbCode;
         public final String property;
         public final boolean asc;
 
-        LocationsSortOrder(String property, boolean asc) {
+        LocationsSortOrder(String dbCode, String property, boolean asc) {
+            this.dbCode = dbCode;
             this.property = property;
             this.asc = asc;
         }
@@ -91,7 +95,7 @@ public class MyPreferences {
         @NonNull
         @Override
         public String getDbCode() {
-            return name();
+            return dbCode;
         }
 
         @NonNull
@@ -112,14 +116,16 @@ public class MyPreferences {
     }
 
     public enum TemplatesSortOrder implements PersistableEnum {
-        DATE("datetime", false),
-        NAME("template_name", true),
-        ACCOUNT("from_account", true);
+        DATE("DATE", "datetime", false),
+        NAME("NAME", "template_name", true),
+        ACCOUNT("ACCOUNT", "from_account", true);
 
+        private final String dbCode;
         public final String property;
         public final boolean asc;
 
-        TemplatesSortOrder(String property, boolean asc) {
+        TemplatesSortOrder(String dbCode, String property, boolean asc) {
+            this.dbCode = dbCode;
             this.property = property;
             this.asc = asc;
         }
@@ -127,7 +133,7 @@ public class MyPreferences {
         @NonNull
         @Override
         public String getDbCode() {
-            return name();
+            return dbCode;
         }
 
         @NonNull
@@ -148,14 +154,16 @@ public class MyPreferences {
     }
 
     public enum BudgetsSortOrder implements PersistableEnum {
-        DATE("startDate", false),
-        NAME("title", true),
-        AMOUNT("amount", false);
+        DATE("DATE", "startDate", false),
+        NAME("NAME", "title", true),
+        AMOUNT("AMOUNT", "amount", false);
 
+        private final String dbCode;
         public final String property;
         public final boolean asc;
 
-        BudgetsSortOrder(String property, boolean asc) {
+        BudgetsSortOrder(String dbCode, String property, boolean asc) {
+            this.dbCode = dbCode;
             this.property = property;
             this.asc = asc;
         }
@@ -163,7 +171,7 @@ public class MyPreferences {
         @NonNull
         @Override
         public String getDbCode() {
-            return name();
+            return dbCode;
         }
 
         @NonNull
@@ -184,21 +192,23 @@ public class MyPreferences {
     }
 
     public enum StartupScreen implements PersistableEnum {
-        ACCOUNTS("accounts"),
-        BLOTTER("blotter"),
-        BUDGETS("budgets"),
-        REPORTS("reports");
+        ACCOUNTS("ACCOUNTS", "accounts"),
+        BLOTTER("BLOTTER", "blotter"),
+        BUDGETS("BUDGETS", "budgets"),
+        REPORTS("REPORTS", "reports");
 
+        private final String dbCode;
         public final String tag;
 
-        StartupScreen(String tag) {
+        StartupScreen(String dbCode, String tag) {
+            this.dbCode = dbCode;
             this.tag = tag;
         }
 
         @NonNull
         @Override
         public String getDbCode() {
-            return name();
+            return dbCode;
         }
 
         @NonNull

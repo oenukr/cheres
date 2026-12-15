@@ -312,24 +312,27 @@ public class WhereFilter {
 	}
 	
 	public enum Operation implements PersistableEnum {
-		NOPE(""), EQ("=?"), NEQ("!=?"), GT(">?"), GTE(">=?"), LT("<?"), LTE("<=?"), BTW("BETWEEN ? AND ?", "OR", 2), 
-		IN("IN (?)") {
+		NOPE("NOPE", ""), EQ("EQ", "=?"), NEQ("NEQ", "!=?"), GT("GT", ">?"), GTE("GTE", ">=?"),
+		LT("LT", "<?"), LTE("LTE", "<=?"), BTW("BTW", "BETWEEN ? AND ?", "OR", 2),
+		IN("IN", "IN (?)") {
 			@Override
 			public String getOp(int operands) {
 				return super.getOp(operands).replace("?", StringUtil.INSTANCE.generateSeparated("?", ",", operands));
 			}
-		}, 
-		ISNULL("is NULL"), LIKE("LIKE ?");
-		
+		},
+		ISNULL("ISNULL", "is NULL"), LIKE("LIKE", "LIKE ?");
+
+		private final String dbCode;
 		private final String op;
 		private final String groupOp;
 		private final int valsPerGroup;
 
-		Operation(String op) {
-			this(op, null, 1);
+		Operation(String dbCode, String op) {
+			this(dbCode, op, null, 1);
 		}
-		
-		Operation(String op, String groupOp, int valsPerGroup) {
+
+		Operation(String dbCode, String op, String groupOp, int valsPerGroup) {
+			this.dbCode = dbCode;
 			this.op = op;
 			this.groupOp = groupOp;
 			this.valsPerGroup = valsPerGroup;
@@ -338,7 +341,7 @@ public class WhereFilter {
 		@NonNull
 		@Override
 		public String getDbCode() {
-			return name();
+			return dbCode;
 		}
 
 		@NonNull

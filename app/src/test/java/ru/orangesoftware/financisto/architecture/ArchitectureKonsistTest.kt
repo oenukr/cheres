@@ -263,7 +263,11 @@ class ArchitectureKonsistTest {
         relPath: String,
         violations: MutableList<String>,
     ) {
-        file.readLines().forEachIndexed { index, line ->
+        val text = file.readText()
+        if ("PersistableEnum" in text) {
+            checkPersistableEnumDbCodeDefinition(text, relPath, violations)
+        }
+        text.lines().forEachIndexed { index, line ->
             val lineNumber = index + 1
             if (ENUM_VALUE_OF_REGEX.containsMatchIn(line)) {
                 violations.add("$relPath:$lineNumber: uses Enum.valueOf(")
@@ -271,12 +275,30 @@ class ArchitectureKonsistTest {
             PERSISTED_ENUM_VALUE_OF_REGEX.find(line)?.let { match ->
                 violations.add("$relPath:$lineNumber: uses ${match.value.trim()}")
             }
+            PERSISTED_ENUM_CONSTANT_NAME_REGEX.find(line)?.let { match ->
+                violations.add("$relPath:$lineNumber: uses ${match.value.trim()} instead of dbCode")
+            }
             if (file.name == "FieldType.java" && FIELD_TYPE_NAME_REGEX.containsMatchIn(line)) {
                 violations.add("$relPath:$lineNumber: uses .name on enum in FieldType")
             }
             if (file.name == "DatabaseMappers.kt" && hasDatabaseMappersEnumNameCall(line)) {
                 violations.add("$relPath:$lineNumber: uses .name/.name() on PersistableEnum in DatabaseMappers")
             }
+        }
+    }
+
+    private fun checkPersistableEnumDbCodeDefinition(
+        text: String,
+        relPath: String,
+        violations: MutableList<String>,
+    ) {
+        GET_DB_CODE_RETURNS_NAME_REGEX.findAll(text).forEach { match ->
+            val lineNumber = text.substring(0, match.range.first).count { it == '\n' } + 1
+            violations.add("$relPath:$lineNumber: getDbCode() must return an explicit literal, not name()")
+        }
+        KOTLIN_DB_CODE_USES_NAME_REGEX.findAll(text).forEach { match ->
+            val lineNumber = text.substring(0, match.range.first).count { it == '\n' } + 1
+            violations.add("$relPath:$lineNumber: dbCode must use an explicit literal, not name")
         }
     }
 
@@ -378,6 +400,19 @@ class ArchitectureKonsistTest {
         val ENUM_VALUE_OF_REGEX = Regex("""\bEnum\s*\.\s*valueOf\s*\(""")
         val PERSISTED_ENUM_VALUE_OF_REGEX = Regex(
             """\b(?:${PERSISTED_ENUM_SIMPLE_NAMES.joinToString("|")})\s*\.\s*valueOf\s*\(""",
+        )
+        val PERSISTED_ENUM_CONSTANT_NAME_REGEX = Regex(
+            """\b(?:${PERSISTED_ENUM_SIMPLE_NAMES.joinToString("|")})""" +
+                """\s*\.\s*[A-Za-z0-9_]+\s*\.\s*name\b(?:\s*\(\s*\))?""",
+        )
+        val GET_DB_CODE_RETURNS_NAME_REGEX = Regex(
+            """\bgetDbCode\s*\(\s*\)\s*\{[^}]*\b(?:this\.)?name\s*\(\s*\)""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
+        val KOTLIN_DB_CODE_USES_NAME_REGEX = Regex(
+            """\bdbCode\b\s*(?::\s*String\s*)?(?:=\s*(?:this\.)?name\b|""" +
+                """get\s*\(\s*\)\s*(?:=\s*(?:this\.)?name\b|\{[^}]*\breturn\s+(?:this\.)?name\b))""",
+            RegexOption.DOT_MATCHES_ALL,
         )
         val FIELD_TYPE_NAME_REGEX = Regex("""\.name\b""")
         val ENUM_NAME_PAREN_REGEX = Regex("""\.name\s*\(""")

@@ -23,17 +23,19 @@ import ru.orangesoftware.financisto.utils.PersistableEnums;
  */
 public enum IncomeExpense implements EntityEnum, PersistableEnum {
 
-    BOTH(R.string.report_income_expense_both, R.drawable.ic_menu_report_both),
-    EXPENSE(R.string.report_income_expense_expense, R.drawable.ic_menu_report_expense),
-    INCOME(R.string.report_income_expense_income, R.drawable.ic_menu_report_income),
-    SUMMARY(R.string.report_income_expense_summary, R.drawable.ic_menu_report_summary);
+    BOTH("BOTH", R.string.report_income_expense_both, R.drawable.ic_menu_report_both),
+    EXPENSE("EXPENSE", R.string.report_income_expense_expense, R.drawable.ic_menu_report_expense),
+    INCOME("INCOME", R.string.report_income_expense_income, R.drawable.ic_menu_report_income),
+    SUMMARY("SUMMARY", R.string.report_income_expense_summary, R.drawable.ic_menu_report_summary);
 
+    private final String dbCode;
     @StringRes
     private final int titleId;
     @DrawableRes
     private final int iconId;
 
-    IncomeExpense(@StringRes int titleId, @DrawableRes int iconId) {
+    IncomeExpense(String dbCode, @StringRes int titleId, @DrawableRes int iconId) {
+        this.dbCode = dbCode;
         this.titleId = titleId;
         this.iconId = iconId;
     }
@@ -59,7 +61,7 @@ public enum IncomeExpense implements EntityEnum, PersistableEnum {
     @NonNull
     @Override
     public String getDbCode() {
-        return name();
+        return dbCode;
     }
 
     @NonNull
