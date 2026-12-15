@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,18 @@ internal fun shouldAutoFocusOnExpandTransition(
     currentExpanded: Boolean,
     isInspectionMode: Boolean,
 ): Boolean = !isInspectionMode && !previousExpanded && currentExpanded
+
+internal fun shouldSelectAllOnFocusTransition(
+    previousFocused: Boolean,
+    currentFocused: Boolean,
+    hasText: Boolean,
+    isInspectionMode: Boolean,
+): Boolean = !isInspectionMode && !previousFocused && currentFocused && hasText
+
+internal fun shouldSelectAllAfterFrame(
+    textBeforeFrame: String,
+    textAfterFrame: String,
+): Boolean = textBeforeFrame.isNotEmpty() && textAfterFrame == textBeforeFrame
 
 internal class ImeBringIntoViewState(
     val requester: BringIntoViewRequester,
@@ -170,5 +184,31 @@ internal fun rememberImeDismissRunner(): (() -> Unit) -> Unit {
             action()
         }
         runner
+    }
+}
+
+@Composable
+internal fun SelectAllOnFocusEffect(
+    textFieldState: TextFieldState,
+    isFocused: Boolean,
+) {
+    val isInspectionMode = LocalInspectionMode.current
+    var previousFocused by remember { mutableStateOf(isFocused) }
+
+    LaunchedEffect(isFocused, textFieldState, isInspectionMode) {
+        val shouldSelect = shouldSelectAllOnFocusTransition(
+            previousFocused = previousFocused,
+            currentFocused = isFocused,
+            hasText = textFieldState.text.isNotEmpty(),
+            isInspectionMode = isInspectionMode,
+        )
+        previousFocused = isFocused
+        if (shouldSelect) {
+            val textBeforeFrame = textFieldState.text.toString()
+            withFrameNanos { }
+            if (shouldSelectAllAfterFrame(textBeforeFrame, textFieldState.text.toString())) {
+                textFieldState.edit { selectAll() }
+            }
+        }
     }
 }

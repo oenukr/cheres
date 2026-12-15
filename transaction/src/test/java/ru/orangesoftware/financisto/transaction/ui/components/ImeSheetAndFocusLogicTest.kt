@@ -218,6 +218,58 @@ class ImeSheetAndFocusLogicTest {
     }
 
     @Test
+    fun shouldSelectAllOnFocusTransitionOnlyTriggersOnFalseToTrueWithTextOutsideInspection() {
+        assertTrue(
+            shouldSelectAllOnFocusTransition(
+                previousFocused = false,
+                currentFocused = true,
+                hasText = true,
+                isInspectionMode = false,
+            ),
+        )
+        assertFalse(
+            shouldSelectAllOnFocusTransition(
+                previousFocused = true,
+                currentFocused = true,
+                hasText = true,
+                isInspectionMode = false,
+            ),
+        )
+        assertFalse(
+            shouldSelectAllOnFocusTransition(
+                previousFocused = true,
+                currentFocused = false,
+                hasText = true,
+                isInspectionMode = false,
+            ),
+        )
+        assertFalse(
+            shouldSelectAllOnFocusTransition(
+                previousFocused = false,
+                currentFocused = true,
+                hasText = false,
+                isInspectionMode = false,
+            ),
+        )
+        assertFalse(
+            shouldSelectAllOnFocusTransition(
+                previousFocused = false,
+                currentFocused = true,
+                hasText = true,
+                isInspectionMode = true,
+            ),
+        )
+    }
+
+    @Test
+    fun shouldSelectAllAfterFrameOnlySelectsWhenTextRemainsNonEmptyAndUnchanged() {
+        assertTrue(shouldSelectAllAfterFrame(textBeforeFrame = "42.50", textAfterFrame = "42.50"))
+        assertFalse(shouldSelectAllAfterFrame(textBeforeFrame = "42.50", textAfterFrame = "42.501"))
+        assertFalse(shouldSelectAllAfterFrame(textBeforeFrame = "42.50", textAfterFrame = ""))
+        assertFalse(shouldSelectAllAfterFrame(textBeforeFrame = "", textAfterFrame = ""))
+    }
+
+    @Test
     fun shouldFillSheetHeightReturnsTrueOnlyWhenEnabledAndExpandedForIme() {
         assertFalse(shouldFillSheetHeight(expandToFillHeightWhenImeActive = false, hasExpandedForIme = false))
         assertFalse(shouldFillSheetHeight(expandToFillHeightWhenImeActive = false, hasExpandedForIme = true))

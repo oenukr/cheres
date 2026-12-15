@@ -199,4 +199,6 @@
     <string name="tx_cd_calc_subtract">Subtract</string>
     <string name="tx_cd_calc_add">Add</string>
     <string name="tx_cd_calc_equals">Equals</string>
+    <string name="tx_cd_calc_toggle_sign">Toggle sign</string>
+    <string name="tx_cd_calc_percent">Percent</string>
 </resources>

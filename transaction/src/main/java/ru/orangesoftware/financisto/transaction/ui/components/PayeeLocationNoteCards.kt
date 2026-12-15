@@ -100,7 +100,11 @@ fun PayeeFieldCard(
             onQueryChanged = onQueryChanged,
             onClear = onClear,
         )
-        CapturedAnimatedVisibility(visible = isExpanded) {
+        CapturedAnimatedVisibility(
+            visible = isExpanded,
+            enter = DropdownExpandEnter,
+            exit = DropdownCollapseExit,
+        ) {
             PayeeSuggestionsSection(
                 query = query,
                 suggestions = filtered,
@@ -267,7 +271,11 @@ fun LocationFieldCard(
             onClear = onClear,
             onCreateNewLocation = onCreateNewLocation,
         )
-        CapturedAnimatedVisibility(visible = isExpanded) {
+        CapturedAnimatedVisibility(
+            visible = isExpanded,
+            enter = DropdownExpandEnter,
+            exit = DropdownCollapseExit,
+        ) {
             LocationSuggestionsSection(
                 selectedLocationId = selectedLocationId,
                 suggestions = savedSuggestions,

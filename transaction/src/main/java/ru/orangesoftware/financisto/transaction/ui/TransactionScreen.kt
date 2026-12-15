@@ -2,6 +2,10 @@
 package ru.orangesoftware.financisto.transaction.ui
 
 import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -238,8 +243,6 @@ private fun TransactionFormScrollBody(
 ) {
     val form = state.form
     val isEditable = !state.isSaving
-    val primaryCurrency = state.primaryCurrency
-    val secondaryCurrency = state.secondaryCurrency
     val dimens = FinancistoTheme.dimens
     val heroModel = buildHeroAmountModel(state)
 
@@ -249,7 +252,11 @@ private fun TransactionFormScrollBody(
             .padding(horizontal = dimens.ScreenHorizontalPadding, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(dimens.CardSpacing),
     ) {
-        CapturedAnimatedVisibility(visible = state.validationErrors.isNotEmpty()) {
+        CapturedAnimatedVisibility(
+            visible = state.validationErrors.isNotEmpty(),
+            enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+            exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+        ) {
             ValidationErrorsBanner(state.validationErrors)
         }
         HeroAmountCard(
@@ -264,25 +271,7 @@ private fun TransactionFormScrollBody(
             },
             enabled = isEditable,
         )
-        CapturedAnimatedVisibility(
-            visible = state.isDualCurrency && primaryCurrency != null && secondaryCurrency != null,
-        ) {
-            if (primaryCurrency != null && secondaryCurrency != null) {
-                ExchangeRateCard(
-                    rateInput = form.exchangeRateInput,
-                    rateValue = form.exchangeRate,
-                    fromCode = primaryCurrency.code,
-                    toCode = secondaryCurrency.code,
-                    isFetchingRate = state.isFetchingRate,
-                    onRateInputChange = { onIntent(TransactionIntent.UpdateExchangeRate(it)) },
-                    onSyncRateClick = { onIntent(TransactionIntent.FetchLiveRate) },
-                    onOpenRateCalculator = {
-                        onIntent(TransactionIntent.OpenCalculator(CalculatorTarget.EXCHANGE_RATE))
-                    },
-                    enabled = isEditable,
-                )
-            }
-        }
+        ExchangeRateSection(state = state, form = form, isEditable = isEditable, onIntent = onIntent)
         TransactionAccountsSection(state = state, onIntent = onIntent)
         TransactionPrimaryDetailsSection(state = state, onIntent = onIntent)
         TransactionSecondaryDetailsSection(
@@ -291,6 +280,38 @@ private fun TransactionFormScrollBody(
             onIntent = onIntent,
         )
         Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun ExchangeRateSection(
+    state: TransactionUiState.Ready,
+    form: TransactionFormState,
+    isEditable: Boolean,
+    onIntent: (TransactionIntent) -> Unit,
+) {
+    val primaryCurrency = state.primaryCurrency
+    val secondaryCurrency = state.secondaryCurrency
+    CapturedAnimatedVisibility(
+        visible = state.isDualCurrency && primaryCurrency != null && secondaryCurrency != null,
+        enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+    ) {
+        if (primaryCurrency != null && secondaryCurrency != null) {
+            ExchangeRateCard(
+                rateInput = form.exchangeRateInput,
+                rateValue = form.exchangeRate,
+                fromCode = primaryCurrency.code,
+                toCode = secondaryCurrency.code,
+                isFetchingRate = state.isFetchingRate,
+                onRateInputChange = { onIntent(TransactionIntent.UpdateExchangeRate(it)) },
+                onSyncRateClick = { onIntent(TransactionIntent.FetchLiveRate) },
+                onOpenRateCalculator = {
+                    onIntent(TransactionIntent.OpenCalculator(CalculatorTarget.EXCHANGE_RATE))
+                },
+                enabled = isEditable,
+            )
+        }
     }
 }
 

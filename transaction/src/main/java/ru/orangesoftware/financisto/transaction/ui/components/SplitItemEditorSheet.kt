@@ -110,6 +110,7 @@ fun SplitItemEditorSheet(
     FinancistoModalBottomSheet(
         onDismissRequest = onDismiss,
         dismissEnabled = enabled,
+        skipPartiallyExpanded = true,
         modifier = modifier,
     ) {
         SplitItemEditorSheetContent(
@@ -435,6 +436,7 @@ private fun SplitEditorFormFields(
 ) {
     val amountBringIntoView = rememberImeBringIntoViewState()
     val noteBringIntoView = rememberImeBringIntoViewState()
+    SelectAllOnFocusEffect(textFieldState = amountState, isFocused = amountBringIntoView.isFocused)
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp),
