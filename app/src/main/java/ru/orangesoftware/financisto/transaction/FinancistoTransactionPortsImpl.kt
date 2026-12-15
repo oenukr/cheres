@@ -28,6 +28,7 @@ import ru.orangesoftware.financisto.appstate.AiDraftSessionState
 import ru.orangesoftware.financisto.appstate.SavedDraftEntry
 import ru.orangesoftware.financisto.datetime.DateUtils
 import ru.orangesoftware.financisto.db.DatabaseAdapter
+import ru.orangesoftware.financisto.model.Currency
 import ru.orangesoftware.financisto.transaction.model.TransactionDraft
 import ru.orangesoftware.financisto.transaction.model.TransactionFormPreferences
 import ru.orangesoftware.financisto.transaction.port.DraftSessionStore
@@ -585,8 +586,10 @@ class FinancistoExchangeRatePort(
         val fromCur = CurrencyCache.getCurrency(db, fromCurrencyId)
         val toCur = CurrencyCache.getCurrency(db, toCurrencyId)
         return when {
-            fromCur == null -> Result.failure(IllegalArgumentException("Source currency not found"))
-            toCur == null -> Result.failure(IllegalArgumentException("Target currency not found"))
+            fromCur == null || fromCur == Currency.EMPTY ->
+                Result.failure(IllegalArgumentException("Source currency not found"))
+            toCur == null || toCur == Currency.EMPTY ->
+                Result.failure(IllegalArgumentException("Target currency not found"))
             else -> {
                 val provider = MyPreferences.createExchangeRatesProvider(context)
                 val rate = provider.getRate(fromCur, toCur)

@@ -45,10 +45,12 @@ import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.model.CategoryTree
 import ru.orangesoftware.financisto.model.MyLocation
 import ru.orangesoftware.financisto.model.Project
+import ru.orangesoftware.financisto.rates.FreeCurrencyRateDownloader
 import ru.orangesoftware.financisto.test.CurrencyBuilder
 import ru.orangesoftware.financisto.transaction.model.TransactionDraft
 import ru.orangesoftware.financisto.transaction.model.TransactionMode
 import ru.orangesoftware.financisto.utils.CurrencyCache
+import ru.orangesoftware.financisto.utils.MyPreferences
 import ru.orangesoftware.financisto.utils.PicturesUtil
 import java.io.File
 import java.io.IOException
@@ -255,20 +257,14 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     }
 
     @Test
-    fun exchangeRatePortCatchesInvalidProviderPreferenceAndReturnsFailure() = runTest {
-        val usd = CurrencyBuilder.withDb(db).name("USD").title("Dollar").symbol("$").create()
-        val eur = CurrencyBuilder.withDb(db).name("EUR").title("Euro").symbol("€").create()
-        CurrencyCache.initialize(db)
-
+    fun createExchangeRatesProviderFallsBackToFreeCurrencyOnUnknownProviderPreference() {
         @Suppress("DEPRECATION")
         val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(context)
         val previous = defaultPrefs.getString("exchange_rate_provider", null)
         defaultPrefs.edit(commit = true) { putString("exchange_rate_provider", "unknown_provider") }
         try {
-            val port = FinancistoExchangeRatePort(context, db, UnconfinedTestDispatcher())
-            val result = port.fetchLiveRate(usd.id, eur.id)
-            assertTrue(result.isFailure)
-            assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+            val provider = MyPreferences.createExchangeRatesProvider(context)
+            assertTrue(provider is FreeCurrencyRateDownloader)
         } finally {
             defaultPrefs.edit(commit = true) {
                 if (previous == null) {
@@ -278,6 +274,21 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
                 }
             }
         }
+    }
+
+    @Test
+    fun exchangeRatePortCatchesUnknownCurrencyAndReturnsIllegalArgumentFailure() = runTest {
+        val usd = CurrencyBuilder.withDb(db).name("USD").title("Dollar").symbol("$").create()
+        CurrencyCache.initialize(db)
+
+        val port = FinancistoExchangeRatePort(context, db, UnconfinedTestDispatcher())
+        val unknownSourceResult = port.fetchLiveRate(-1L, usd.id)
+        assertTrue(unknownSourceResult.isFailure)
+        assertTrue(unknownSourceResult.exceptionOrNull() is IllegalArgumentException)
+
+        val unknownTargetResult = port.fetchLiveRate(usd.id, -1L)
+        assertTrue(unknownTargetResult.isFailure)
+        assertTrue(unknownTargetResult.exceptionOrNull() is IllegalArgumentException)
     }
 
     @Test
