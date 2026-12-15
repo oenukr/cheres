@@ -3,20 +3,25 @@
 package ru.orangesoftware.financisto.datetime;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.utils.LocalizableEnum;
+import ru.orangesoftware.financisto.utils.PersistableEnum;
+import ru.orangesoftware.financisto.utils.PersistableEnums;
 
 /**
  * Created by IntelliJ IDEA.
  * User: denis.solonenko
  * Date: 12/17/12 9:08 PM
  */
-public enum PeriodType implements LocalizableEnum {
+public enum PeriodType implements LocalizableEnum, PersistableEnum {
     TODAY(R.string.period_today, "Today", true, true) {
         @Override
         public Period calculatePeriod(long refTime) {
@@ -221,6 +226,28 @@ public enum PeriodType implements LocalizableEnum {
     @Override
     public String getName() {
         return name();
+    }
+
+    @NonNull
+    @Override
+    public String getDbCode() {
+        return name();
+    }
+
+    @NonNull
+    @Override
+    public Set<String> getLegacyCodes() {
+        return Collections.emptySet();
+    }
+
+    @Nullable
+    public static PeriodType fromCodeOrNull(@Nullable String raw) {
+        return PersistableEnums.fromCodeOrNull(values(), raw);
+    }
+
+    @NonNull
+    public static PeriodType fromCode(@Nullable String raw) {
+        return PersistableEnums.fromCode(values(), raw, THIS_MONTH);
     }
 
     public abstract Period calculatePeriod(long refTime);

@@ -2,12 +2,18 @@
 package ru.orangesoftware.financisto.report;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.util.Collections;
+import java.util.Set;
 
 import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.model.Currency;
+import ru.orangesoftware.financisto.utils.PersistableEnum;
+import ru.orangesoftware.financisto.utils.PersistableEnums;
 import ru.orangesoftware.financisto.utils.SummaryEntityEnum;
 
-public enum ReportType implements SummaryEntityEnum {
+public enum ReportType implements SummaryEntityEnum, PersistableEnum {
 
 	BY_PERIOD(R.string.report_by_period, R.string.report_by_period_summary, R.drawable.report_icon_default){
 		@Override
@@ -130,6 +136,28 @@ public enum ReportType implements SummaryEntityEnum {
 	@Override
 	public String getName() {
 		return name();
+	}
+
+	@NonNull
+	@Override
+	public String getDbCode() {
+		return name();
+	}
+
+	@NonNull
+	@Override
+	public Set<String> getLegacyCodes() {
+		return Collections.emptySet();
+	}
+
+	@Nullable
+	public static ReportType fromCodeOrNull(@Nullable String raw) {
+		return PersistableEnums.fromCodeOrNull(values(), raw);
+	}
+
+	@NonNull
+	public static ReportType fromCode(@Nullable String raw) {
+		return PersistableEnums.fromCode(values(), raw, BY_PERIOD);
 	}
 
 	public boolean isConventionalBarReport() {

@@ -75,7 +75,7 @@ public class Report2DChartActivity extends Activity {
         // get report type
         Intent intent = getIntent();
         if (intent != null) {
-            reportType = ReportType.valueOf(intent.getStringExtra(Report2DChart.REPORT_TYPE));
+            reportType = ReportType.fromCode(intent.getStringExtra(Report2DChart.REPORT_TYPE));
         }
         init();
     }

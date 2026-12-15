@@ -50,7 +50,7 @@ data class ReportLaunchParams(
         fun fromIntent(intent: Intent, screenDensity: Float): ReportLaunchParams {
             val reportTypeName = intent.getStringExtra(EXTRA_REPORT_TYPE).orEmpty()
             val explicitIncomeExpense = intent.getStringExtra(FILTER_INCOME_EXPENSE)
-                ?.let { raw -> IncomeExpense.entries.firstOrNull { it.name == raw } }
+                ?.let(IncomeExpense::fromCodeOrNull)
             return ReportLaunchParams(
                 reportTypeName = reportTypeName,
                 extras = intent.extras,
@@ -229,12 +229,12 @@ class ReportViewModel(
     }
 
     fun createPieChartIntent(context: Context): Intent {
-        val reportTypeName = uiState.value.currentReport?.reportType?.name
+        val reportTypeName = uiState.value.currentReport?.reportType?.dbCode
             ?: launchParams.reportTypeName
         return Intent(context, PieChartActivity::class.java).apply {
             putExtra(PieChartActivity.CHART_TITLE, reportTypeName)
             putExtra(EXTRA_REPORT_TYPE, reportTypeName)
-            putExtra(FILTER_INCOME_EXPENSE, incomeExpenseState.value.name)
+            putExtra(FILTER_INCOME_EXPENSE, incomeExpenseState.value.dbCode)
             filterState.value.toIntent(this)
         }
     }
@@ -243,14 +243,14 @@ class ReportViewModel(
         val filterBundle = Bundle()
         filter.toBundle(filterBundle)
         savedStateHandle[KEY_SAVED_FILTER] = filterBundle
-        savedStateHandle[KEY_SAVED_INCOME_EXPENSE] = incomeExpense.name
+        savedStateHandle[KEY_SAVED_INCOME_EXPENSE] = incomeExpense.dbCode
     }
 
     private fun persistFilterIfEnabled(filter: WhereFilter, incomeExpense: IncomeExpense) {
         if (!saveFilter) return
         filter.toSharedPreferences(preferences)
         preferences.edit {
-            putString(FILTER_INCOME_EXPENSE, incomeExpense.name)
+            putString(FILTER_INCOME_EXPENSE, incomeExpense.dbCode)
         }
     }
 
@@ -267,14 +267,14 @@ class ReportViewModel(
 
         private fun restoreIncomeExpenseFromSavedState(savedStateHandle: SavedStateHandle): IncomeExpense? {
             val raw = savedStateHandle.get<String>(KEY_SAVED_INCOME_EXPENSE) ?: return null
-            return IncomeExpense.entries.firstOrNull { it.name == raw }
+            return IncomeExpense.fromCodeOrNull(raw)
         }
     }
 }
 
 private fun readIncomeExpense(preferences: SharedPreferences): IncomeExpense {
-    val raw = preferences.getString(FILTER_INCOME_EXPENSE, IncomeExpense.BOTH.name)
-    return IncomeExpense.entries.firstOrNull { it.name == raw } ?: IncomeExpense.BOTH
+    val raw = preferences.getString(FILTER_INCOME_EXPENSE, IncomeExpense.BOTH.dbCode)
+    return IncomeExpense.fromCode(raw)
 }
 
 private fun defaultCreateReport(db: DatabaseAdapter, params: ReportLaunchParams): Report {

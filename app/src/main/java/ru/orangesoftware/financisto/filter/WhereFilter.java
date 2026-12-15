@@ -12,15 +12,19 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import ru.orangesoftware.financisto.activity.DateFilterActivity;
 import ru.orangesoftware.financisto.blotter.BlotterFilter;
 import ru.orangesoftware.financisto.datetime.PeriodType;
 import ru.orangesoftware.financisto.utils.ArrUtils;
+import ru.orangesoftware.financisto.utils.PersistableEnum;
+import ru.orangesoftware.financisto.utils.PersistableEnums;
 import ru.orangesoftware.financisto.utils.StringUtil;
 import ru.orangesoftware.orb.Expression;
 import ru.orangesoftware.orb.Expressions;
@@ -307,7 +311,7 @@ public class WhereFilter {
 		return criterias.isEmpty();
 	}
 	
-	public enum Operation {
+	public enum Operation implements PersistableEnum {
 		NOPE(""), EQ("=?"), NEQ("!=?"), GT(">?"), GTE(">=?"), LT("<?"), LTE("<=?"), BTW("BETWEEN ? AND ?", "OR", 2), 
 		IN("IN (?)") {
 			@Override
@@ -331,6 +335,28 @@ public class WhereFilter {
 			this.valsPerGroup = valsPerGroup;
 		}
 
+		@NonNull
+		@Override
+		public String getDbCode() {
+			return name();
+		}
+
+		@NonNull
+		@Override
+		public Set<String> getLegacyCodes() {
+			return Collections.emptySet();
+		}
+
+		@Nullable
+		public static Operation fromCodeOrNull(@Nullable String raw) {
+			return PersistableEnums.fromCodeOrNull(values(), raw);
+		}
+
+		@NonNull
+		public static Operation fromCode(@Nullable String raw) {
+			return PersistableEnums.fromCode(values(), raw, NOPE);
+		}
+
 		public String getOp(int ignore) {
 			return op;
 		}
@@ -350,7 +376,7 @@ public class WhereFilter {
 	
 	public static DateTimeCriteria dateTimeFromIntent(Intent data) {
 		String periodType = data.getStringExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_TYPE);
-		PeriodType p = PeriodType.valueOf(periodType);
+		PeriodType p = PeriodType.fromCode(periodType);
 		if (PeriodType.CUSTOM == p) {
 			long periodFrom = data.getLongExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_FROM, 0);
 			long periodTo = data.getLongExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_TO, 0);

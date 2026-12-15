@@ -104,7 +104,7 @@ class BudgetListActivity : AbstractListActivity(R.layout.budget_list) {
             } else if (resultCode == RESULT_OK && data != null) {
                 val periodType = data.getStringExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_TYPE)
                 if (periodType != null) {
-                    val p = PeriodType.valueOf(periodType)
+                    val p = PeriodType.fromCode(periodType)
                     if (PeriodType.CUSTOM == p) {
                         val periodFrom = data.getLongExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_FROM, 0)
                         val periodTo = data.getLongExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_TO, 0)

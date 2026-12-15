@@ -60,8 +60,8 @@ public class PreferencesActivity extends PreferenceActivity {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
         String rawStatus = sharedPreferences.getString("sms_transaction_status", null);
         TransactionStatus parsed = TransactionStatus.fromCodeOrNull(rawStatus);
-        if (parsed != null && !parsed.name().equals(rawStatus)) {
-            sharedPreferences.edit().putString("sms_transaction_status", parsed.name()).apply();
+        if (parsed != null && !parsed.getDbCode().equals(rawStatus)) {
+            sharedPreferences.edit().putString("sms_transaction_status", parsed.getDbCode()).apply();
         }
     }
 
@@ -122,7 +122,7 @@ public class PreferencesActivity extends PreferenceActivity {
             }
 
             private boolean isOpenExchangeRatesProvider(String provider) {
-                return ExchangeRateProviderFactory.openexchangerates.name().equals(provider);
+                return ExchangeRateProviderFactory.fromCode(provider) == ExchangeRateProviderFactory.openexchangerates;
             }
         });
 //        Preference pDriveAccount = preferenceScreen.findPreference("google_drive_backup_account");

@@ -11,8 +11,11 @@ import android.preference.PreferenceManager;
 import androidx.annotation.Nullable;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Locale;
+import java.util.Set;
 
+import androidx.annotation.NonNull;
 import ru.orangesoftware.financisto.app.DependenciesHolder;
 import ru.orangesoftware.financisto.export.ImportExportException;
 import ru.orangesoftware.financisto.model.Currency;
@@ -29,7 +32,7 @@ public class MyPreferences {
     private static final String ENTITY_SELECTOR_LIST = "list";
     private static final String ENTITY_SELECTOR_FILTER = "filter";
 
-    public enum AccountSortOrder {
+    public enum AccountSortOrder implements PersistableEnum {
         SORT_ORDER_ASC("sortOrder", true),
         SORT_ORDER_DESC("sortOrder", false),
         NAME("title", true),
@@ -43,11 +46,39 @@ public class MyPreferences {
             this.property = property;
             this.asc = asc;
         }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return name();
+        }
+
+        @NonNull
+        @Override
+        public Set<String> getLegacyCodes() {
+            return Collections.emptySet();
+        }
+
+        @Nullable
+        public static AccountSortOrder fromCodeOrNull(@Nullable String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static AccountSortOrder fromCode(@Nullable String raw) {
+            return PersistableEnums.fromCode(values(), raw, SORT_ORDER_DESC);
+        }
     }
 
-    public enum LocationsSortOrder {
+    public enum LocationsSortOrder implements PersistableEnum {
         FREQUENCY("count", false),
-        TITLE("title", true);
+        TITLE("title", true) {
+            @NonNull
+            @Override
+            public Set<String> getLegacyCodes() {
+                return Collections.singleton("NAME");
+            }
+        };
 
         public final String property;
         public final boolean asc;
@@ -56,9 +87,31 @@ public class MyPreferences {
             this.property = property;
             this.asc = asc;
         }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return name();
+        }
+
+        @NonNull
+        @Override
+        public Set<String> getLegacyCodes() {
+            return Collections.emptySet();
+        }
+
+        @Nullable
+        public static LocationsSortOrder fromCodeOrNull(@Nullable String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static LocationsSortOrder fromCode(@Nullable String raw) {
+            return PersistableEnums.fromCode(values(), raw, TITLE);
+        }
     }
 
-    public enum TemplatesSortOrder {
+    public enum TemplatesSortOrder implements PersistableEnum {
         DATE("datetime", false),
         NAME("template_name", true),
         ACCOUNT("from_account", true);
@@ -70,9 +123,31 @@ public class MyPreferences {
             this.property = property;
             this.asc = asc;
         }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return name();
+        }
+
+        @NonNull
+        @Override
+        public Set<String> getLegacyCodes() {
+            return Collections.emptySet();
+        }
+
+        @Nullable
+        public static TemplatesSortOrder fromCodeOrNull(@Nullable String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static TemplatesSortOrder fromCode(@Nullable String raw) {
+            return PersistableEnums.fromCode(values(), raw, DATE);
+        }
     }
 
-    public enum BudgetsSortOrder {
+    public enum BudgetsSortOrder implements PersistableEnum {
         DATE("startDate", false),
         NAME("title", true),
         AMOUNT("amount", false);
@@ -84,9 +159,31 @@ public class MyPreferences {
             this.property = property;
             this.asc = asc;
         }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return name();
+        }
+
+        @NonNull
+        @Override
+        public Set<String> getLegacyCodes() {
+            return Collections.emptySet();
+        }
+
+        @Nullable
+        public static BudgetsSortOrder fromCodeOrNull(@Nullable String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static BudgetsSortOrder fromCode(@Nullable String raw) {
+            return PersistableEnums.fromCode(values(), raw, DATE);
+        }
     }
 
-    public enum StartupScreen {
+    public enum StartupScreen implements PersistableEnum {
         ACCOUNTS("accounts"),
         BLOTTER("blotter"),
         BUDGETS("budgets"),
@@ -96,6 +193,28 @@ public class MyPreferences {
 
         StartupScreen(String tag) {
             this.tag = tag;
+        }
+
+        @NonNull
+        @Override
+        public String getDbCode() {
+            return name();
+        }
+
+        @NonNull
+        @Override
+        public Set<String> getLegacyCodes() {
+            return Collections.emptySet();
+        }
+
+        @Nullable
+        public static StartupScreen fromCodeOrNull(@Nullable String raw) {
+            return PersistableEnums.fromCodeOrNull(values(), raw);
+        }
+
+        @NonNull
+        public static StartupScreen fromCode(@Nullable String raw) {
+            return PersistableEnums.fromCode(values(), raw, ACCOUNTS);
         }
     }
 
@@ -137,29 +256,26 @@ public class MyPreferences {
 
     public static AccountSortOrder getAccountSortOrder(Context context) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        String sortOrder = sharedPreferences.getString("sort_accounts", AccountSortOrder.SORT_ORDER_DESC.name());
-        return AccountSortOrder.valueOf(sortOrder);
+        String sortOrder = sharedPreferences.getString("sort_accounts", AccountSortOrder.SORT_ORDER_DESC.getDbCode());
+        return AccountSortOrder.fromCode(sortOrder);
     }
 
     public static LocationsSortOrder getLocationsSortOrder(Context context) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        String sortOrder = sharedPreferences.getString("sort_locations", LocationsSortOrder.TITLE.name());
-        if ("NAME".equals(sortOrder)) {
-            sortOrder = "TITLE";
-        }
-        return LocationsSortOrder.valueOf(sortOrder);
+        String sortOrder = sharedPreferences.getString("sort_locations", LocationsSortOrder.TITLE.getDbCode());
+        return LocationsSortOrder.fromCode(sortOrder);
     }
 
     public static TemplatesSortOrder getTemplatesSortOrder(Context context) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        String sortOrder = sharedPreferences.getString("sort_templates", TemplatesSortOrder.DATE.name());
-        return TemplatesSortOrder.valueOf(sortOrder);
+        String sortOrder = sharedPreferences.getString("sort_templates", TemplatesSortOrder.DATE.getDbCode());
+        return TemplatesSortOrder.fromCode(sortOrder);
     }
 
     public static BudgetsSortOrder getBudgetsSortOrder(Context context) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        String sortOrder = sharedPreferences.getString("sort_budgets", BudgetsSortOrder.DATE.name());
-        return BudgetsSortOrder.valueOf(sortOrder);
+        String sortOrder = sharedPreferences.getString("sort_budgets", BudgetsSortOrder.DATE.getDbCode());
+        return BudgetsSortOrder.fromCode(sortOrder);
     }
 
     public static long getLastAccount(Context context) {
@@ -602,8 +718,8 @@ public class MyPreferences {
 
     public static StartupScreen getStartupScreen(Context context) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        String screen = sharedPreferences.getString("startup_screen", StartupScreen.ACCOUNTS.name());
-        return StartupScreen.valueOf(screen);
+        String screen = sharedPreferences.getString("startup_screen", StartupScreen.ACCOUNTS.getDbCode());
+        return StartupScreen.fromCode(screen);
     }
 
     public static ExchangeRateProvider createExchangeRatesProvider(Context context) {
@@ -613,9 +729,8 @@ public class MyPreferences {
     }
 
     private static ExchangeRateProviderFactory getExchangeRateProviderFactory(SharedPreferences sharedPreferences) {
-        String provider = sharedPreferences.getString("exchange_rate_provider", ExchangeRateProviderFactory.freeCurrency.name());
-        if ("flowzr".equals(provider)) provider = ExchangeRateProviderFactory.freeCurrency.name();
-        return ExchangeRateProviderFactory.valueOf(provider);
+        String provider = sharedPreferences.getString("exchange_rate_provider", ExchangeRateProviderFactory.freeCurrency.getDbCode());
+        return ExchangeRateProviderFactory.fromCode(provider);
     }
 
     public static boolean isOpenExchangeRatesProviderSelected(Context context) {
@@ -663,7 +778,7 @@ public class MyPreferences {
     public static TransactionStatus getSmsTransactionStatus(Context context) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         return TransactionStatus.fromCode(
-                sharedPreferences.getString("sms_transaction_status", TransactionStatus.PENDING.name()),
+                sharedPreferences.getString("sms_transaction_status", TransactionStatus.PENDING.getDbCode()),
                 TransactionStatus.PENDING
         );
     }

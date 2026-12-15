@@ -108,7 +108,7 @@ public abstract class AbstractExportActivity extends Activity {
 				filter.clearDateTime();
 			} else if (resultCode == RESULT_OK) {
 				String periodType = data.getStringExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_TYPE);
-				PeriodType p = PeriodType.valueOf(periodType);
+				PeriodType p = PeriodType.fromCode(periodType);
 				if (PeriodType.CUSTOM == p) {
 					long periodFrom = data.getLongExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_FROM, 0);
 					long periodTo = data.getLongExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_TO, 0);
