@@ -41,6 +41,7 @@ import ru.orangesoftware.financisto.utils.RecurUtils.RecurPeriod;
 import ru.orangesoftware.financisto.utils.RecurUtils.SemiMonthly;
 import ru.orangesoftware.financisto.utils.RecurUtils.Weekly;
 import ru.orangesoftware.financisto.utils.Utils;
+import timber.log.Timber;
 
 public class RecurActivity extends FragmentActivity {
 
@@ -111,7 +112,11 @@ public class RecurActivity extends FragmentActivity {
         if (intent != null) {
             String extra = intent.getStringExtra(EXTRA_RECUR);
             if (extra != null) {
-                recur = RecurUtils.createFromExtraString(extra);
+                try {
+                    recur = RecurUtils.createFromExtraString(extra);
+                } catch (IllegalArgumentException e) {
+                    Timber.w(e, "Failed to parse recurrence extra '%s'; using default", extra);
+                }
             }
         }
         editRecur(recur);
@@ -382,7 +387,18 @@ public class RecurActivity extends FragmentActivity {
             showError(e, R.string.recur_error_specify_times);
             return false;
         }
-        r.periodParam = Long.parseLong(Utils.text(e));
+        long times;
+        try {
+            times = Long.parseLong(Utils.text(e));
+        } catch (NumberFormatException ex) {
+            showError(e, R.string.recur_error_specify_times);
+            return false;
+        }
+        if (times <= 0L) {
+            showError(e, R.string.recur_error_specify_times);
+            return false;
+        }
+        r.periodParam = times;
         return true;
     }
 

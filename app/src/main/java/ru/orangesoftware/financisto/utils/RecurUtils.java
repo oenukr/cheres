@@ -111,14 +111,20 @@ public class RecurUtils {
 			}			
 			@Override
 			public Period[] repeat(RecurInterval interval, long startDate, long periodParam) {
-				long endDate = 0;
+				if (startDate > periodParam) {
+					return new Period[0];
+				}
 				LinkedList<Period> periods = new LinkedList<>();
-				while (endDate < periodParam) {
+				long endDate;
+				do {
 					Period p = interval.next(startDate);
-					startDate = p.getEnd() + 1;
 					endDate = p.getEnd();
 					periods.add(p);
-				}
+					if (endDate == Long.MAX_VALUE) {
+						break;
+					}
+					startDate = endDate + 1;
+				} while (endDate < periodParam);
 				return periods.toArray(new Period[0]);
 			}
 		},
@@ -204,7 +210,7 @@ public class RecurUtils {
 			this.startDate = getLong(values, "startDate");
 			this.period = RecurPeriod.fromCode(values.get("period"));
 			if (this.period == RecurPeriod.STOPS_ON_DATE) {
-				this.periodParam = getRequiredPositiveLong(values, "periodParam");
+				this.periodParam = getRequiredLong(values, "periodParam");
 			} else {
 				this.periodParam = getLong(values, "periodParam");
 			}
@@ -508,21 +514,16 @@ public class RecurUtils {
 		return map;
 	}
 	
-	private static long getRequiredPositiveLong(HashMap<String, String> values, String key) {
+	private static long getRequiredLong(HashMap<String, String> values, String key) {
 		String value = values.get(key);
 		if (value == null || value.trim().isEmpty()) {
 			throw new IllegalArgumentException("Missing required value for key '" + key + "'");
 		}
-		long parsed;
 		try {
-			parsed = Long.parseLong(value.trim());
+			return Long.parseLong(value.trim());
 		} catch (NumberFormatException e) {
 			throw new IllegalArgumentException("Invalid long value '" + value + "' for key '" + key + "'", e);
 		}
-		if (parsed <= 0L) {
-			throw new IllegalArgumentException("Non-positive value '" + parsed + "' for key '" + key + "'");
-		}
-		return parsed;
 	}
 
 	private static long getLong(HashMap<String, String> values, String string) {
@@ -568,6 +569,9 @@ public class RecurUtils {
 		if (interval == RecurInterval.NO_RECUR) {
 			if (period != RecurPeriod.STOPS_ON_DATE) {
                 return new Period[]{PeriodType.THIS_MONTH.calculatePeriod()};
+			}
+			if (recur.startDate > recur.periodParam) {
+				return new Period[0];
 			}
 			return new Period[]{new Period(PeriodType.CUSTOM, recur.startDate, recur.periodParam)};
 		} else {

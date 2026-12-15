@@ -375,6 +375,7 @@
     <string name="recur_error_specify_first_day">Please specify the first day</string>
     <string name="recur_error_specify_second_day">Please specify the second day</string>
     <string name="recur_error_specify_times">Please specify number of times</string>
+    <string name="budget_error_invalid_recurrence">Invalid recurrence period</string>
     <string name="recur">Recur</string>
     <string name="recur_period">Period</string>
     <string name="day_mon">Mon</string>

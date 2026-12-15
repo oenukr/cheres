@@ -14,6 +14,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListAdapter;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
@@ -29,6 +30,7 @@ import ru.orangesoftware.financisto.utils.RecurUtils;
 import ru.orangesoftware.financisto.utils.RecurUtils.Recur;
 import ru.orangesoftware.financisto.widget.AmountInput;
 import ru.orangesoftware.financisto.widget.AmountInput_;
+import timber.log.Timber;
 
 public class BudgetActivity extends AbstractActivity {
 
@@ -107,11 +109,16 @@ public class BudgetActivity extends AbstractActivity {
         bOK.setOnClickListener(arg0 -> {
             if (checkSelected(budget.currency != null ? budget.currency : budget.account, R.string.select_account)) {
                 updateBudgetFromUI();
-                long id = db.insertBudget(budget);
-                Intent intent = new Intent();
-                intent.putExtra(BUDGET_ID_EXTRA, id);
-                setResult(RESULT_OK, intent);
-                finish();
+                try {
+                    long id = db.insertBudget(budget);
+                    Intent intent = new Intent();
+                    intent.putExtra(BUDGET_ID_EXTRA, id);
+                    setResult(RESULT_OK, intent);
+                    finish();
+                } catch (IllegalArgumentException e) {
+                    Timber.w(e, "Failed to save budget due to invalid recurrence: %s", budget.recur);
+                    Toast.makeText(this, R.string.budget_error_invalid_recurrence, Toast.LENGTH_LONG).show();
+                }
             }
         });
 
@@ -253,8 +260,13 @@ public class BudgetActivity extends AbstractActivity {
     private void selectRecur(String recur) {
         if (recur != null) {
             budget.recur = recur;
-            Recur r = RecurUtils.createFromExtraString(recur);
-            periodRecurText.setText(r.toString(this));
+            try {
+                Recur r = RecurUtils.createFromExtraString(recur);
+                periodRecurText.setText(r.toString(this));
+            } catch (IllegalArgumentException e) {
+                Timber.w(e, "Invalid recurrence '%s' selected for budget", recur);
+                periodRecurText.setText(R.string.budget_error_invalid_recurrence);
+            }
         }
     }
 

@@ -2,17 +2,25 @@
 package ru.orangesoftware.financisto.db;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Intent;
+import android.widget.Button;
+
 import org.junit.Assert;
 import org.junit.Test;
+import org.robolectric.Robolectric;
+import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import ru.orangesoftware.financisto.R;
+import ru.orangesoftware.financisto.activity.BudgetActivity;
 import ru.orangesoftware.financisto.model.Account;
 import ru.orangesoftware.financisto.model.Budget;
 import ru.orangesoftware.financisto.model.Category;
@@ -236,6 +244,55 @@ public class MyDatabaseTest extends AbstractDbTest {
         Budget preserved = db.load(Budget.class, existingId);
         assertNotNull(preserved);
         assertEquals("Groceries", preserved.title);
+    }
+
+    @Test
+    public void insertBudget_and_BudgetActivity_support_pre1970_stop_dates_and_handle_invalid_recurrence() {
+        long pre1970Start = -86_400_000L * 20L;
+        long pre1970End = -86_400_000L * 5L;
+        Budget pre1970Budget = new Budget();
+        pre1970Budget.title = "Pre1970";
+        pre1970Budget.categories = "0";
+        pre1970Budget.projects = "0";
+        pre1970Budget.currencyId = a1.currency.id;
+        pre1970Budget.currency = a1.currency;
+        pre1970Budget.amount = 25000;
+        pre1970Budget.recur = "NO_RECUR,startDate=" + pre1970Start + ",period=STOPS_ON_DATE,periodParam=" + pre1970End;
+        long existingId = db.insertBudget(pre1970Budget);
+        assertTrue(existingId > 0);
+
+        Budget reloaded = db.load(Budget.class, existingId);
+        assertNotNull(reloaded);
+        assertEquals(pre1970Start, reloaded.startDate);
+        assertEquals(pre1970End, reloaded.endDate);
+
+        Intent editIntent = new Intent().putExtra(BudgetActivity.BUDGET_ID_EXTRA, existingId);
+        BudgetActivity activity = Robolectric.buildActivity(BudgetActivity.class, editIntent).setup().get();
+        Button okButton = activity.findViewById(R.id.bOK);
+
+        // Simulate receiving a zero-period recurrence from RecurActivity and attempting to save.
+        activity.findViewById(R.id.period_recur).performClick();
+        Intent startedRecurIntent = org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity();
+        assertNotNull(startedRecurIntent);
+        Intent invalidRecurResult = new Intent().putExtra(
+                ru.orangesoftware.financisto.activity.RecurActivity.EXTRA_RECUR,
+                "WEEKLY,startDate=1700000000000,period=EXACTLY_TIMES,periodParam=0,days=MON"
+        );
+        org.robolectric.Shadows.shadowOf(activity).receiveResult(
+                startedRecurIntent,
+                android.app.Activity.RESULT_OK,
+                invalidRecurResult
+        );
+        okButton.performClick();
+
+        assertFalse(activity.isFinishing());
+        assertEquals(
+                activity.getString(R.string.budget_error_invalid_recurrence),
+                ShadowToast.getTextOfLatestToast()
+        );
+        Budget stillStored = db.load(Budget.class, existingId);
+        assertNotNull(stillStored);
+        assertEquals("Pre1970", stillStored.title);
     }
 
     private Category createIncomeCategory(String title) {

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package ru.orangesoftware.financisto.utils
 
+import android.app.Activity
 import android.content.Intent
+import android.widget.Button
+import android.widget.EditText
 import android.widget.Spinner
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -14,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.activity.RecurActivity
 import ru.orangesoftware.financisto.utils.RecurUtils.DayOfWeek
@@ -168,16 +172,35 @@ class RecurUtilsCodecTest {
     }
 
     @Test
-    fun createFromExtraString_rejectsInvalidStopsOnDatePeriodParamAndPreservesValidEndDates() {
+    fun createFromExtraString_rejectsInvalidStopsOnDatePeriodParamAndSupportsPre1970Dates() {
         assertThrows(IllegalArgumentException::class.java) {
             RecurUtils.createFromExtraString("WEEKLY,startDate=1700000000000,period=STOPS_ON_DATE")
         }
         assertThrows(IllegalArgumentException::class.java) {
             RecurUtils.createFromExtraString("WEEKLY,startDate=1700000000000,period=STOPS_ON_DATE,periodParam=abc")
         }
-        assertThrows(IllegalArgumentException::class.java) {
-            RecurUtils.createFromExtraString("WEEKLY,startDate=1700000000000,period=STOPS_ON_DATE,periodParam=0")
-        }
+
+        val endBeforeStart = RecurUtils.createFromExtraString(
+            "WEEKLY,startDate=1700000000000,period=STOPS_ON_DATE,periodParam=0",
+        )
+        assertEquals(0, RecurUtils.periods(endBeforeStart).size)
+
+        val pre1970Start = -86_400_000L * 20L
+        val pre1970End = -86_400_000L * 5L
+        val pre1970Weekly = RecurUtils.createFromExtraString(
+            "WEEKLY,startDate=$pre1970Start,period=STOPS_ON_DATE,periodParam=$pre1970End",
+        )
+        assertEquals(RecurPeriod.STOPS_ON_DATE, pre1970Weekly.period)
+        assertEquals(pre1970End, pre1970Weekly.periodParam)
+        val pre1970WeeklyPeriods = RecurUtils.periods(pre1970Weekly)
+        assertTrue(pre1970WeeklyPeriods.isNotEmpty())
+        assertTrue(pre1970WeeklyPeriods.last().end >= pre1970End)
+
+        val epochBoundaryNoRecur = RecurUtils.createFromExtraString(
+            "NO_RECUR,startDate=$pre1970Start,period=STOPS_ON_DATE,periodParam=0",
+        )
+        assertEquals(0L, epochBoundaryNoRecur.periodParam)
+        assertEquals(1, RecurUtils.periods(epochBoundaryNoRecur).size)
 
         val startDate = 1_700_000_000_000L
         val endDate = startDate + 14L * 24L * 60L * 60L * 1_000L
@@ -187,6 +210,45 @@ class RecurUtilsCodecTest {
         assertEquals(RecurPeriod.STOPS_ON_DATE, valid.period)
         assertEquals(endDate, valid.periodParam)
         assertTrue(RecurUtils.periods(valid).isNotEmpty())
+    }
+
+    @Test
+    fun recurActivity_rejectsZeroAndInvalidExactlyTimesAndAcceptsPositiveCount() {
+        val weekly = Weekly().apply {
+            startDate = 1_700_000_000_000L
+            period = RecurPeriod.EXACTLY_TIMES
+            periodParam = 2L
+        }
+        val intent = Intent().putExtra(RecurActivity.EXTRA_RECUR, weekly.toString())
+        val activity = Robolectric.buildActivity(RecurActivity::class.java, intent).setup().get()
+        val edTimes = activity.findViewById<EditText>(R.id.edTimes)
+        val okButton = activity.findViewById<Button>(R.id.bOK)
+
+        edTimes.setText("0")
+        okButton.performClick()
+        assertEquals(activity.getString(R.string.recur_error_specify_times), edTimes.error)
+        assertFalse(activity.isFinishing)
+
+        edTimes.setText("-2")
+        okButton.performClick()
+        assertEquals(activity.getString(R.string.recur_error_specify_times), edTimes.error)
+        assertFalse(activity.isFinishing)
+
+        edTimes.setText("abc")
+        okButton.performClick()
+        assertEquals(activity.getString(R.string.recur_error_specify_times), edTimes.error)
+        assertFalse(activity.isFinishing)
+
+        edTimes.setText("3")
+        okButton.performClick()
+        assertTrue(activity.isFinishing)
+        val shadow = shadowOf(activity)
+        assertEquals(Activity.RESULT_OK, shadow.resultCode)
+        val returnedRecur = RecurUtils.createFromExtraString(
+            shadow.resultIntent.getStringExtra(RecurActivity.EXTRA_RECUR),
+        )
+        assertEquals(RecurPeriod.EXACTLY_TIMES, returnedRecur.period)
+        assertEquals(3L, returnedRecur.periodParam)
     }
 
     @Test
