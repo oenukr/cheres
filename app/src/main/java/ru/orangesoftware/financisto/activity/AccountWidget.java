@@ -3,7 +3,6 @@ package ru.orangesoftware.financisto.activity;
 
 import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 import static ru.orangesoftware.financisto.db.DatabaseMappersKt.toAccount;
-import static ru.orangesoftware.financisto.utils.EnumUtils.selectEnum;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -27,9 +26,8 @@ import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.app.DependenciesHolder;
 import ru.orangesoftware.financisto.db.DatabaseAdapter;
 import ru.orangesoftware.financisto.model.Account;
-import ru.orangesoftware.financisto.model.AccountType;
-import ru.orangesoftware.financisto.model.CardIssuer;
-import ru.orangesoftware.financisto.model.ElectronicPaymentType;
+import ru.orangesoftware.financisto.model.AccountUiMapper;
+import ru.orangesoftware.financisto.model.AccountUiState;
 import ru.orangesoftware.financisto.utils.Logger;
 import ru.orangesoftware.financisto.utils.MyPreferences;
 import ru.orangesoftware.financisto.utils.Utils;
@@ -129,16 +127,8 @@ public class AccountWidget extends AppWidgetProvider {
     private static RemoteViews updateWidgetFromAccount(Context context, int widgetId, int layoutId, Class providerClass, Account a) {
         RemoteViews updateViews = new RemoteViews(context.getPackageName(), layoutId);
         updateViews.setTextViewText(R.id.line1, a.title);
-        AccountType type = AccountType.valueOf(a.type);
-        if (type.isCard() && a.cardIssuer != null) {
-            CardIssuer cardIssuer = CardIssuer.valueOf(a.cardIssuer);
-            updateViews.setImageViewResource(R.id.account_icon, cardIssuer.getIconId());
-        } else if (type.isElectronic() && a.cardIssuer != null) {
-            ElectronicPaymentType paymentType = selectEnum(ElectronicPaymentType.class, a.cardIssuer, ElectronicPaymentType.PAYPAL);
-            updateViews.setImageViewResource(R.id.account_icon, paymentType.getIconId());
-        } else {
-            updateViews.setImageViewResource(R.id.account_icon, type.getIconId());
-        }
+        AccountUiState uiState = AccountUiMapper.toUiState(a, context);
+        updateViews.setImageViewResource(R.id.account_icon, uiState.getIconResId());
         long amount = a.totalAmount;
         updateViews.setTextViewText(R.id.note, Utils.amountToString(a.currency, amount));
         Utils u = new Utils(context);

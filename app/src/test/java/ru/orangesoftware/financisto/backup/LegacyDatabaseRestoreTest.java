@@ -24,9 +24,13 @@ import ru.orangesoftware.financisto.export.Export;
 import ru.orangesoftware.financisto.filter.WhereFilter;
 import ru.orangesoftware.financisto.model.Account;
 import ru.orangesoftware.financisto.model.AccountType;
+import ru.orangesoftware.financisto.model.AccountUiMapper;
 import ru.orangesoftware.financisto.model.Attribute;
+import ru.orangesoftware.financisto.model.CardIssuer;
+import ru.orangesoftware.financisto.model.Currency;
 import ru.orangesoftware.financisto.model.ElectronicPaymentType;
 import ru.orangesoftware.financisto.model.MyLocation;
+import ru.orangesoftware.financisto.model.SymbolFormat;
 import ru.orangesoftware.financisto.model.Transaction;
 import ru.orangesoftware.financisto.model.TransactionInfo;
 import ru.orangesoftware.financisto.model.TransactionStatus;
@@ -281,6 +285,70 @@ public class LegacyDatabaseRestoreTest extends AbstractDbTest {
 
         // and blotter cursor mappers load migrated statuses cleanly
         assertBlotterCursorStatuses();
+    }
+
+    @Test
+    public void should_normalize_account_types_issuers_and_symbol_formats_on_restore_and_unmigrated_read() throws Exception {
+        String backupFileContent = "PACKAGE:ru.orangesoftware.financisto\n" +
+                "VERSION_CODE:88\n" +
+                "VERSION_NAME:1.6.6\n" +
+                "DATABASE_VERSION:204\n" +
+                "#START\n" +
+                "$ENTITY:currency\n" +
+                "_id:3\n" +
+                "name:EUR\n" +
+                "title:European Euro\n" +
+                "symbol:e\n" +
+                "is_default:0\n" +
+                "decimals:2\n" +
+                "symbol_format:UNKNOWN_FORMAT\n" +
+                "$$\n" +
+                "$ENTITY:account\n" +
+                "_id:20\n" +
+                "title:Legacy Card\n" +
+                "creation_date:1399552438975\n" +
+                "currency_id:3\n" +
+                "type:CREDIT_CARD\n" +
+                "card_issuer:UNKNOWN_ISSUER\n" +
+                "is_active:1\n" +
+                "$$\n" +
+                "$ENTITY:account\n" +
+                "_id:21\n" +
+                "title:Legacy Wallet\n" +
+                "creation_date:1399552438975\n" +
+                "currency_id:3\n" +
+                "type:ELECTRONIC\n" +
+                "card_issuer:UNKNOWN_WALLET\n" +
+                "is_active:1\n" +
+                "$$\n" +
+                "#END";
+
+        restoreDatabase(backupFileContent);
+
+        Currency restoredCurrency = db.get(Currency.class, 3L);
+        assertNotNull(restoredCurrency);
+        assertEquals(SymbolFormat.RS, restoredCurrency.symbolFormat);
+
+        Account card = db.getAccount(20L);
+        assertNotNull(card);
+        assertEquals(AccountType.CREDIT_CARD.getDbCode(), card.type);
+        assertEquals(CardIssuer.DEFAULT.getDbCode(), card.cardIssuer);
+
+        Account wallet = db.getAccount(21L);
+        assertNotNull(wallet);
+        assertEquals(AccountType.ELECTRONIC.getDbCode(), wallet.type);
+        assertEquals(ElectronicPaymentType.PAYPAL.getDbCode(), wallet.cardIssuer);
+
+        // Simulate unmigrated SQLite rows written directly outside DatabaseImport.
+        db.db().execSQL("UPDATE account SET type='PAYPAL', card_issuer='VISA' WHERE _id=21");
+        db.db().execSQL("UPDATE currency SET symbol_format='BOGUS' WHERE _id=3");
+
+        Account unmigratedPaypal = db.getAccount(21L);
+        assertEquals(AccountType.ELECTRONIC, AccountUiMapper.resolvedAccountType(unmigratedPaypal));
+        assertEquals(ElectronicPaymentType.PAYPAL, AccountUiMapper.resolvedElectronicPaymentType(unmigratedPaypal));
+
+        Currency unmigratedCurrency = db.get(Currency.class, 3L);
+        assertEquals(SymbolFormat.RS, unmigratedCurrency.symbolFormat);
     }
 
     @Test

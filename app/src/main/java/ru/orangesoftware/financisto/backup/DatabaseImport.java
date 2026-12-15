@@ -3,8 +3,11 @@ package ru.orangesoftware.financisto.backup;
 
 import static ru.orangesoftware.financisto.backup.Backup.RESTORE_SCRIPTS;
 import static ru.orangesoftware.financisto.backup.Backup.tableHasOrder;
+import static ru.orangesoftware.financisto.db.DatabaseHelper.ACCOUNT_TABLE;
 import static ru.orangesoftware.financisto.db.DatabaseHelper.ATTRIBUTES_TABLE;
+import static ru.orangesoftware.financisto.db.DatabaseHelper.CURRENCY_TABLE;
 import static ru.orangesoftware.financisto.db.DatabaseHelper.LOCATIONS_TABLE;
+import static ru.orangesoftware.financisto.db.DatabaseHelper.TRANSACTION_TABLE;
 import static ru.orangesoftware.orb.EntityManager.DEF_SORT_COL;
 
 import android.content.ContentValues;
@@ -34,6 +37,11 @@ import ru.orangesoftware.financisto.db.DatabaseAdapter;
 import ru.orangesoftware.financisto.db.DatabaseSchemaEvolution;
 import ru.orangesoftware.financisto.export.Export;
 import ru.orangesoftware.financisto.export.dropbox.Dropbox;
+import ru.orangesoftware.financisto.model.AccountType;
+import ru.orangesoftware.financisto.model.CardIssuer;
+import ru.orangesoftware.financisto.model.ElectronicPaymentType;
+import ru.orangesoftware.financisto.model.SymbolFormat;
+import ru.orangesoftware.financisto.model.TransactionStatus;
 import ru.orangesoftware.financisto.utils.Logger;
 
 public class DatabaseImport extends FullDatabaseImport {
@@ -178,16 +186,38 @@ public class DatabaseImport extends FullDatabaseImport {
             removeUnknownColumns(values, columnNames, tableName);
         }
 
-        /*
-        if ("account".equals(tableName)) {
-            values.remove("sort_order");
-            String type = values.getAsString("type");
-            if ("PAYPAL".equals(type)) {
-                values.put("type", AccountType.ELECTRONIC.name());
-                values.put("card_issuer", ElectronicPaymentType.PAYPAL.name());
+        normalizeEnumValues(tableName, values);
+    }
+
+    private void normalizeEnumValues(String tableName, ContentValues values) {
+        if (TRANSACTION_TABLE.equals(tableName)) {
+            if (values.containsKey("status")) {
+                values.put("status", TransactionStatus.fromCode(values.getAsString("status")).getDbCode());
+            }
+        } else if (ACCOUNT_TABLE.equals(tableName)) {
+            String rawType = values.getAsString("type");
+            if (rawType != null && "PAYPAL".equals(rawType.trim())) {
+                values.put("type", AccountType.ELECTRONIC.getDbCode());
+                values.put("card_issuer", ElectronicPaymentType.PAYPAL.getDbCode());
+            } else if (values.containsKey("type")) {
+                AccountType resolvedType = AccountType.fromCode(rawType);
+                values.put("type", resolvedType.getDbCode());
+                if (values.containsKey("card_issuer")) {
+                    String rawIssuer = values.getAsString("card_issuer");
+                    if (rawIssuer != null && !rawIssuer.trim().isEmpty()) {
+                        if (resolvedType.isCard()) {
+                            values.put("card_issuer", CardIssuer.fromCode(rawIssuer).getDbCode());
+                        } else if (resolvedType.isElectronic()) {
+                            values.put("card_issuer", ElectronicPaymentType.fromCode(rawIssuer).getDbCode());
+                        }
+                    }
+                }
+            }
+        } else if (CURRENCY_TABLE.equals(tableName)) {
+            if (values.containsKey("symbol_format")) {
+                values.put("symbol_format", SymbolFormat.fromCode(values.getAsString("symbol_format")).getDbCode());
             }
         }
-        */
     }
 
     private void removeUnknownColumns(ContentValues values, String[] columnNames, String tableName) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package ru.orangesoftware.financisto.transaction
 
+import android.content.Context
 import android.database.sqlite.SQLiteException
 import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.db.DatabaseHelper
@@ -8,6 +9,7 @@ import ru.orangesoftware.financisto.model.Category
 import ru.orangesoftware.financisto.model.Currency
 import ru.orangesoftware.financisto.model.Transaction
 import ru.orangesoftware.financisto.model.TransactionStatus
+import ru.orangesoftware.financisto.model.resolveTypeLabel
 import ru.orangesoftware.financisto.transaction.model.AccountOption
 import ru.orangesoftware.financisto.transaction.model.CategoryOption
 import ru.orangesoftware.financisto.transaction.model.CurrencyOption
@@ -32,7 +34,7 @@ internal object FinancistoTransactionMapper {
         LIMIT ?
     """.trimIndent()
 
-    fun loadAccounts(db: DatabaseAdapter, editedTx: Transaction?): List<AccountOption> {
+    fun loadAccounts(context: Context, db: DatabaseAdapter, editedTx: Transaction?): List<AccountOption> {
         val requiredIds = setOfNotNull(
             editedTx?.fromAccountId?.takeIf { it > 0L },
             editedTx?.toAccountId?.takeIf { it > 0L },
@@ -44,7 +46,7 @@ internal object FinancistoTransactionMapper {
                 AccountOption(
                     id = a.id,
                     title = a.title.orEmpty(),
-                    typeLabel = a.type.orEmpty(),
+                    typeLabel = a.resolveTypeLabel(context),
                     currencyId = cur.id,
                     currencyCode = cur.name.orEmpty(),
                     currencySymbol = cur.symbol.orEmpty(),

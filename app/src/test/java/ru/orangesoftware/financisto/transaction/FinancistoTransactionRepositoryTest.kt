@@ -23,6 +23,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.robolectric.Shadows
+import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.activity.AbstractTransactionActivity
 import ru.orangesoftware.financisto.activity.TransactionActivity
 import ru.orangesoftware.financisto.activity.TransferActivity
@@ -30,6 +31,7 @@ import ru.orangesoftware.financisto.appstate.AiDraftSessionKey
 import ru.orangesoftware.financisto.db.AbstractDbTest
 import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.model.Account
+import ru.orangesoftware.financisto.model.AccountType
 import ru.orangesoftware.financisto.model.Category
 import ru.orangesoftware.financisto.model.Currency
 import ru.orangesoftware.financisto.model.Payee
@@ -110,6 +112,29 @@ class FinancistoTransactionRepositoryTest : AbstractDbTest() {
         assertTrue(editCatalog.accounts.any { it.id == inactiveAcc.id && !it.isActive })
         assertTrue(editCatalog.payees.any { it.id == inactivePayee.id && !it.isActive })
         assertTrue(editCatalog.projects.any { it.id == inactiveProj.id && !it.isActive })
+    }
+
+    @Test
+    fun loadCatalogPopulatesLocalizedAccountTypeLabelAndHandlesLegacyTypes() = runTest {
+        val creditCard = AccountBuilder.withDb(db).title("Visa").currency(cash.currency).create().apply {
+            type = AccountType.CREDIT_CARD.dbCode
+        }.also { db.saveAccount(it) }
+        val legacyPaypal = AccountBuilder.withDb(db).title("Legacy PayPal").currency(cash.currency).create()
+        db.db().execSQL("UPDATE account SET type = 'PAYPAL' WHERE _id = ?", arrayOf<Any>(legacyPaypal.id))
+        val unknownTypeAcc = AccountBuilder.withDb(db).title("Mystery").currency(cash.currency).create()
+        db.db().execSQL("UPDATE account SET type = 'BOGUS' WHERE _id = ?", arrayOf<Any>(unknownTypeAcc.id))
+
+        val catalog = repository.loadCatalog(editingTransactionId = null)
+
+        val cashOpt = catalog.accounts.first { it.id == cash.id }
+        val cardOpt = catalog.accounts.first { it.id == creditCard.id }
+        val paypalOpt = catalog.accounts.first { it.id == legacyPaypal.id }
+        val unknownOpt = catalog.accounts.first { it.id == unknownTypeAcc.id }
+
+        assertEquals(context.getString(R.string.account_type_cash), cashOpt.typeLabel)
+        assertEquals(context.getString(R.string.account_type_credit_card), cardOpt.typeLabel)
+        assertEquals(context.getString(R.string.account_type_electronic), paypalOpt.typeLabel)
+        assertEquals(context.getString(R.string.account_type_cash), unknownOpt.typeLabel)
     }
 
     @Test

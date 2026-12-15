@@ -49,7 +49,7 @@ public class QifAccount {
     !Type:Oth L	Liability account transactions
     */
     private static String decodeAccountType(String type) {
-        AccountType t = AccountType.valueOf(type);
+        AccountType t = AccountType.fromCode(type);
         switch (t) {
             case BANK:
                 return "Bank";
@@ -66,17 +66,17 @@ public class QifAccount {
 
     private String encodeAccountType(String type) {
         if ("Bank".endsWith(type))
-            return AccountType.BANK.name();
+            return AccountType.BANK.getDbCode();
         else if ("Cash".equals(type))
-            return AccountType.CASH.name();
+            return AccountType.CASH.getDbCode();
         else if ("CCard".equals(type))
-            return AccountType.CREDIT_CARD.name();
+            return AccountType.CREDIT_CARD.getDbCode();
         else if ("Oth A".equals(type))
-            return AccountType.ASSET.name();
+            return AccountType.ASSET.getDbCode();
         else if ("Oth L".equals(type))
-            return AccountType.LIABILITY.name();
+            return AccountType.LIABILITY.getDbCode();
         else
-            return AccountType.OTHER.name();
+            return AccountType.OTHER.getDbCode();
     }
 
     public void writeTo(QifBufferedWriter w) throws IOException {

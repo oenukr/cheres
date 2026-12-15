@@ -16,6 +16,7 @@ import ru.orangesoftware.financisto.appfunctions.PayeeInfo
 import ru.orangesoftware.financisto.appfunctions.TransactionSplit
 import ru.orangesoftware.financisto.db.DatabaseAdapter
 import ru.orangesoftware.financisto.db.DatabaseHelper
+import ru.orangesoftware.financisto.model.resolvedAccountType
 import ru.orangesoftware.financisto.transaction.FinancistoDraftSessionStore
 import ru.orangesoftware.financisto.transaction.FinancistoTransactionMapper
 import ru.orangesoftware.financisto.transaction.FinancistoTransactionMapper.STORAGE_DECIMALS
@@ -49,7 +50,7 @@ class AppFunctionDatabaseImpl(
                     id = account.id,
                     title = account.title.orEmpty(),
                     currencyCode = account.currency?.name.orEmpty(),
-                    type = account.type.orEmpty(),
+                    type = account.resolvedAccountType().dbCode,
                     lastCategoryId = account.lastCategoryId,
                     currencyId = account.currency?.id ?: 0L,
                 )
