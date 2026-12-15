@@ -203,7 +203,11 @@ public class RecurUtils {
 			this.interval = interval;
 			this.startDate = getLong(values, "startDate");
 			this.period = RecurPeriod.fromCode(values.get("period"));
-			this.periodParam = getLong(values, "periodParam");
+			if (this.period == RecurPeriod.STOPS_ON_DATE) {
+				this.periodParam = getRequiredPositiveLong(values, "periodParam");
+			} else {
+				this.periodParam = getLong(values, "periodParam");
+			}
 		}
 		
 		public Recur(RecurInterval interval) {
@@ -504,6 +508,23 @@ public class RecurUtils {
 		return map;
 	}
 	
+	private static long getRequiredPositiveLong(HashMap<String, String> values, String key) {
+		String value = values.get(key);
+		if (value == null || value.trim().isEmpty()) {
+			throw new IllegalArgumentException("Missing required value for key '" + key + "'");
+		}
+		long parsed;
+		try {
+			parsed = Long.parseLong(value.trim());
+		} catch (NumberFormatException e) {
+			throw new IllegalArgumentException("Invalid long value '" + value + "' for key '" + key + "'", e);
+		}
+		if (parsed <= 0L) {
+			throw new IllegalArgumentException("Non-positive value '" + parsed + "' for key '" + key + "'");
+		}
+		return parsed;
+	}
+
 	private static long getLong(HashMap<String, String> values, String string) {
 		String value = values.get(string);
 		if (value == null) {

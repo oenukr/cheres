@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package ru.orangesoftware.financisto.filter
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.core.content.edit
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -13,6 +16,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import ru.orangesoftware.financisto.activity.DateFilterActivity
 import ru.orangesoftware.financisto.activity.ReportsListActivity
 import ru.orangesoftware.financisto.blotter.BlotterFilter
@@ -137,24 +141,51 @@ class FilterEnumCodecTest {
     }
 
     @Test
-    fun criteria_roundTripsAndNormalizesLegacyStatusAndUnknownOperation() {
+    fun criteria_roundTripsAndNormalizesLegacyStatusAndSkipsUnsupportedOperation() {
         val eqCriteria = Criteria.eq(BlotterFilter.FROM_ACCOUNT_ID, "42")
         val restoredEq = Criteria.fromStringExtra(eqCriteria.toStringExtra())
         assertEquals(eqCriteria, restoredEq)
 
         val legacyStatusExtra = "${BlotterFilter.STATUS},EQ,CL"
         val restoredStatus = Criteria.fromStringExtra(legacyStatusExtra)
+        requireNotNull(restoredStatus)
         assertEquals(WhereFilter.Operation.EQ, restoredStatus.operation)
         assertEquals(TransactionStatus.CLEARED.dbCode, restoredStatus.stringValue)
         assertTrue(warnings.isEmpty())
 
-        val unknownOpCriteria = Criteria.fromStringExtra("${BlotterFilter.FROM_ACCOUNT_ID},BAD_OP,12")
-        assertEquals(WhereFilter.Operation.NOPE, unknownOpCriteria.operation)
-        assertEquals("12", unknownOpCriteria.stringValue)
+        val rawNope = Criteria.raw("from_account_id > 0")
+        val restoredRawNope = Criteria.fromStringExtra(rawNope.toStringExtra())
+        requireNotNull(restoredRawNope)
+        assertEquals(WhereFilter.Operation.NOPE, restoredRawNope.operation)
+        assertEquals("(from_account_id > 0) ", restoredRawNope.selection)
+        assertArrayEquals(emptyArray<String>(), restoredRawNope.selectionArgs)
+
+        assertNull(Criteria.fromStringExtra("${BlotterFilter.FROM_ACCOUNT_ID},BAD_OP,12"))
+        assertNull(Criteria.fromStringExtra("${BlotterFilter.FROM_ACCOUNT_ID},NOPE,12"))
         assertEquals(
-            listOf("Unrecognized persisted Operation code 'BAD_OP'; falling back to 'NOPE'"),
+            listOf(
+                "Unrecognized persisted Operation code 'BAD_OP'; skipping criteria for 'from_account_id'",
+                "Skipping NOPE criteria for 'from_account_id' with unexpected arguments",
+            ),
             warnings,
         )
+
+        val prefs = RuntimeEnvironment.getApplication()
+            .getSharedPreferences("filter_codec_test", Context.MODE_PRIVATE)
+        prefs.edit(commit = true) {
+            clear()
+            putString(WhereFilter.FILTER_TITLE_PREF, "Saved")
+            putInt(WhereFilter.FILTER_LENGTH_PREF, 4)
+            putString("${WhereFilter.FILTER_CRITERIA_PREF}0", eqCriteria.toStringExtra())
+            putString("${WhereFilter.FILTER_CRITERIA_PREF}1", "${BlotterFilter.PROJECT_ID},BAD_OP,99")
+            putString("${WhereFilter.FILTER_CRITERIA_PREF}2", "${BlotterFilter.PAYEE_ID},NOPE,77")
+            putString("${WhereFilter.FILTER_CRITERIA_PREF}3", rawNope.toStringExtra())
+        }
+        val restoredFilter = WhereFilter.fromSharedPreferences(prefs)
+        assertEquals("from_account_id =? AND (from_account_id > 0)", restoredFilter.selection)
+        assertArrayEquals(arrayOf("42"), restoredFilter.selectionArgs)
+        assertNull(restoredFilter.get(BlotterFilter.PROJECT_ID))
+        assertNull(restoredFilter.get(BlotterFilter.PAYEE_ID))
     }
 
     @Test

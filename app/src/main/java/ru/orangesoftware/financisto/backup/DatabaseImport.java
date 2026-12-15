@@ -27,6 +27,7 @@ import java.io.InputStreamReader;
 import java.io.PushbackInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
@@ -45,6 +46,10 @@ import ru.orangesoftware.financisto.model.TransactionStatus;
 import ru.orangesoftware.financisto.utils.Logger;
 
 public class DatabaseImport extends FullDatabaseImport {
+
+    private static final Set<String> LEGACY_CARD_ACCOUNT_TYPES = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList("VISA", "VISA_ELECTRON", "MASTERCARD", "MAESTRO", "AMEX"))
+    );
 
     private final Logger logger = new DependenciesHolder().getLogger();
 
@@ -196,9 +201,13 @@ public class DatabaseImport extends FullDatabaseImport {
             }
         } else if (ACCOUNT_TABLE.equals(tableName)) {
             String rawType = values.getAsString("type");
-            if (rawType != null && "PAYPAL".equals(rawType.trim())) {
+            String trimmedType = rawType != null ? rawType.trim() : null;
+            if ("PAYPAL".equals(trimmedType)) {
                 values.put("type", AccountType.ELECTRONIC.getDbCode());
                 values.put("card_issuer", ElectronicPaymentType.PAYPAL.getDbCode());
+            } else if (trimmedType != null && LEGACY_CARD_ACCOUNT_TYPES.contains(trimmedType)) {
+                // Preserve pre-2010 card type tokens so RESTORE_SCRIPTS can map them to DEBIT_CARD + card_issuer.
+                values.put("type", trimmedType);
             } else if (values.containsKey("type")) {
                 AccountType resolvedType = AccountType.fromCode(rawType);
                 values.put("type", resolvedType.getDbCode());

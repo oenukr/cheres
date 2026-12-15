@@ -133,6 +133,9 @@ public class WhereFilter {
 	}
 	
 	public Criteria put(Criteria criteria) {
+		if (criteria == null) {
+			return null;
+		}
 		for (int i=0; i<criterias.size(); i++) {
 			Criteria c = criterias.get(i);
 			if (criteria.columnName.equals(c.columnName)) {
@@ -197,7 +200,10 @@ public class WhereFilter {
 		String[] a = bundle.getStringArray(FILTER_EXTRA);
 		if (a != null) {
             for (String s : a) {
-                filter.put(Criteria.fromStringExtra(s));
+                Criteria criteria = Criteria.fromStringExtra(s);
+                if (criteria != null) {
+                    filter.put(criteria);
+                }
             }
 		}
 		String sortOrder = bundle.getString(SORT_ORDER_EXTRA);
@@ -258,7 +264,10 @@ public class WhereFilter {
 			for (int i=0; i<count; i++) {
 				String criteria = preferences.getString(FILTER_CRITERIA_PREF+i, "");
 				if (!criteria.isEmpty()) {
-					filter.put(Criteria.fromStringExtra(criteria));
+					Criteria parsed = Criteria.fromStringExtra(criteria);
+					if (parsed != null) {
+						filter.put(parsed);
+					}
 				}
 			}
 		}

@@ -7,6 +7,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -164,6 +165,28 @@ class RecurUtilsCodecTest {
         assertEquals(RecurInterval.NO_RECUR, unknownInterval.interval)
         assertEquals(RecurPeriod.EXACTLY_TIMES, unknownInterval.period)
         assertTrue(warnings.any { it.contains("UNKNOWN_INTERVAL") })
+    }
+
+    @Test
+    fun createFromExtraString_rejectsInvalidStopsOnDatePeriodParamAndPreservesValidEndDates() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RecurUtils.createFromExtraString("WEEKLY,startDate=1700000000000,period=STOPS_ON_DATE")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            RecurUtils.createFromExtraString("WEEKLY,startDate=1700000000000,period=STOPS_ON_DATE,periodParam=abc")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            RecurUtils.createFromExtraString("WEEKLY,startDate=1700000000000,period=STOPS_ON_DATE,periodParam=0")
+        }
+
+        val startDate = 1_700_000_000_000L
+        val endDate = startDate + 14L * 24L * 60L * 60L * 1_000L
+        val valid = RecurUtils.createFromExtraString(
+            "WEEKLY,startDate=$startDate,period=STOPS_ON_DATE,periodParam=$endDate",
+        )
+        assertEquals(RecurPeriod.STOPS_ON_DATE, valid.period)
+        assertEquals(endDate, valid.periodParam)
+        assertTrue(RecurUtils.periods(valid).isNotEmpty())
     }
 
     @Test

@@ -19,6 +19,7 @@ import ru.orangesoftware.financisto.recur.RecurrenceViewFactory.DayOfWeek
 import ru.orangesoftware.financisto.recur.RecurrenceViewFactory.MonthlyPattern
 import ru.orangesoftware.financisto.recur.RecurrenceViewFactory.SpecificDayPostfix
 import ru.orangesoftware.financisto.recur.RecurrenceViewFactory.SpecificDayPrefix
+import ru.orangesoftware.financisto.test.DateTime
 import timber.log.Timber
 
 @RunWith(RobolectricTestRunner::class)
@@ -164,8 +165,20 @@ class RecurrenceCodecTest {
         assertEquals("interval@1#", unknownFreq.params)
         assertEquals("", unknownFreq.toRRuleString())
 
+        val mixedWeekly = RecurrencePattern(RecurrenceFrequency.WEEKLY, "interval@1#days@TUE,BAD_DAY, ,SUN#")
+        assertEquals("FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,SU", mixedWeekly.toRRuleString())
+
         val malformedWeekly = RecurrencePattern(RecurrenceFrequency.WEEKLY, "interval@1#days@BAD_DAY#")
-        assertEquals("FREQ=WEEKLY;INTERVAL=1;BYDAY=MO", malformedWeekly.toRRuleString())
+        assertEquals("", malformedWeekly.toRRuleString())
+        val missingDaysWeekly = RecurrencePattern(RecurrenceFrequency.WEEKLY, "interval@1#")
+        assertEquals("", missingDaysWeekly.toRRuleString())
+        val inactiveWeeklyDates = Recurrence.parse(
+            "2011-08-02T23:00:00~WEEKLY:interval@1#days@BAD_DAY#~EXACTLY_TIMES:count@3#",
+        ).generateDates(
+            DateTime.date(2011, 8, 1).atMidnight().asDate(),
+            DateTime.date(2011, 8, 30).atDayEnd().asDate(),
+        )
+        assertTrue(inactiveWeeklyDates.isEmpty())
 
         val malformedMonthlyPattern = RecurrencePattern(
             RecurrenceFrequency.MONTHLY,
@@ -181,7 +194,9 @@ class RecurrenceCodecTest {
         assertEquals(
             listOf(
                 "Unrecognized persisted RecurrenceFrequency code 'BIWEEKLY'; falling back to 'NO_RECUR'",
-                "Unrecognized persisted DayOfWeek code 'BAD_DAY'; falling back to 'MON'",
+                "Unrecognized persisted DayOfWeek code 'BAD_DAY'; skipping",
+                "Unrecognized persisted DayOfWeek code 'BAD_DAY'; skipping",
+                "Unrecognized persisted DayOfWeek code 'BAD_DAY'; skipping",
                 "Unrecognized persisted MonthlyPattern code 'BAD_PAT'; falling back to 'EVERY_NTH_DAY'",
                 "Unrecognized persisted SpecificDayPrefix code 'BAD_PFX'; falling back to 'FIRST'",
                 "Unrecognized persisted SpecificDayPostfix code 'BAD_SFX'; falling back to 'DAY'",

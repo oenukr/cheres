@@ -4,6 +4,8 @@ package ru.orangesoftware.financisto.filter;
 
 import android.content.Intent;
 
+import androidx.annotation.Nullable;
+
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -13,6 +15,7 @@ import ru.orangesoftware.financisto.utils.ArrUtils;
 import ru.orangesoftware.financisto.utils.StringUtil;
 import ru.orangesoftware.orb.Expression;
 import ru.orangesoftware.orb.Expressions;
+import timber.log.Timber;
 
 /**
  * Created by IntelliJ IDEA.
@@ -120,16 +123,33 @@ public class Criteria {
         return sb.toString();
     }
 
+    @Nullable
     public static Criteria fromStringExtra(String extra) {
+        if (extra == null || extra.isEmpty()) {
+            return null;
+        }
         final String[] a = extra.split(",");
+        if (a.length < 2) {
+            Timber.w("Skipping malformed saved criteria '%s'", extra);
+            return null;
+        }
         final String col = a[0];
         if (BlotterFilter.DATETIME.equals(col)) {
             return DateTimeCriteria.fromStringExtra(extra);
         } else if (BlotterFilter.CATEGORY_ID.equals(col)) {
             return SingleCategoryCriteria.fromStringExtra(extra);
         } else {
+            WhereFilter.Operation operation = WhereFilter.Operation.fromCodeOrNull(a[1]);
+            if (operation == null) {
+                Timber.w("Unrecognized persisted Operation code '%s'; skipping criteria for '%s'", a[1], col);
+                return null;
+            }
             String[] values = new String[a.length - 2];
             System.arraycopy(a, 2, values, 0, values.length);
+            if (operation == WhereFilter.Operation.NOPE && values.length > 0) {
+                Timber.w("Skipping NOPE criteria for '%s' with unexpected arguments", col);
+                return null;
+            }
             if (BlotterFilter.STATUS.equals(col)) {
                 for (int i = 0; i < values.length; i++) {
                     TransactionStatus parsed = TransactionStatus.fromCodeOrNull(values[i]);
@@ -138,7 +158,7 @@ public class Criteria {
                     }
                 }
             }
-            return new Criteria(col, WhereFilter.Operation.fromCode(a[1]), values);
+            return new Criteria(col, operation, values);
         }
     }
 

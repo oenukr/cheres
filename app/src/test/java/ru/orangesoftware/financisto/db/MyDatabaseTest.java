@@ -2,6 +2,8 @@
 package ru.orangesoftware.financisto.db;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Assert;
@@ -12,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import ru.orangesoftware.financisto.model.Account;
+import ru.orangesoftware.financisto.model.Budget;
 import ru.orangesoftware.financisto.model.Category;
 import ru.orangesoftware.financisto.model.Payee;
 import ru.orangesoftware.financisto.model.Project;
@@ -205,6 +208,34 @@ public class MyDatabaseTest extends AbstractDbTest {
         db.deleteSelectedTransactions(ids);
         // then
         assertEquals(0, db.getTransactionsForAccount(a1.id).size());
+    }
+
+    @Test
+    public void insertBudget_preserves_existing_budget_when_recurrence_produces_no_periods_or_invalid_end_date() {
+        Budget budget = new Budget();
+        budget.title = "Groceries";
+        budget.categories = "0";
+        budget.projects = "0";
+        budget.currencyId = a1.currency.id;
+        budget.currency = a1.currency;
+        budget.amount = 50000;
+        budget.recur = "WEEKLY,startDate=1700000000000,period=EXACTLY_TIMES,periodParam=1,days=MON";
+        long existingId = db.insertBudget(budget);
+        assertTrue(existingId > 0);
+
+        Budget invalidStopsOnDate = db.load(Budget.class, existingId);
+        assertNotNull(invalidStopsOnDate);
+        invalidStopsOnDate.recur = "WEEKLY,startDate=1700000000000,period=STOPS_ON_DATE";
+        assertThrows(IllegalArgumentException.class, () -> db.insertBudget(invalidStopsOnDate));
+
+        Budget emptyPeriods = db.load(Budget.class, existingId);
+        assertNotNull(emptyPeriods);
+        emptyPeriods.recur = "WEEKLY,startDate=1700000000000,period=EXACTLY_TIMES,periodParam=0,days=MON";
+        assertThrows(IllegalArgumentException.class, () -> db.insertBudget(emptyPeriods));
+
+        Budget preserved = db.load(Budget.class, existingId);
+        assertNotNull(preserved);
+        assertEquals("Groceries", preserved.title);
     }
 
     private Category createIncomeCategory(String title) {
