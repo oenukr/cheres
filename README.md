@@ -30,7 +30,9 @@ Cheres is forked from **Financisto** (originally created by Denis Solonenko) and
 Cheres remains compatible with `.backup` files exported from Financisto:
 
 1. In Financisto, create a database backup (`.backup`).
-2. In Cheres, open the menu and restore from that `.backup` file.
+2. Copy the `financisto/pictures` folder from external storage to the same path on the new device. Older pictures can be in the device Pictures folder.
+3. In Cheres, open **Menu → Preferences → Database Backup → Backup Folder** and select the folder containing the Financisto `.backup` file (or copy the `.backup` file into Cheres's already configured backup folder).
+4. Open **Menu → Restore Database** and select that `.backup` file.
 
 ## Licensing
 
