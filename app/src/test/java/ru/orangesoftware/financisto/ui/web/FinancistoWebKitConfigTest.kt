@@ -52,9 +52,13 @@ class FinancistoWebKitConfigTest {
             ),
         )
         assertTrue(FinancistoWebKitConfig.isInAppUri("https://APPASSETS.ANDROIDPLATFORM.NET/assets/about.htm".toUri()))
-        assertTrue(FinancistoWebKitConfig.isInAppUri("https://financisto.com/privacy.html".toUri()))
-        assertTrue(FinancistoWebKitConfig.isInAppUri("http://FINANCISTO.COM/privacy.html".toUri()))
-        assertTrue(FinancistoWebKitConfig.isInAppUri("https://www.financisto.com/".toUri()))
+        assertTrue(
+            FinancistoWebKitConfig.isInAppUri("https://appassets.androidplatform.net/assets/privacy.htm".toUri())
+        )
+
+        assertFalse(FinancistoWebKitConfig.isInAppUri("https://financisto.com/privacy.html".toUri()))
+        assertFalse(FinancistoWebKitConfig.isInAppUri("http://FINANCISTO.COM/privacy.html".toUri()))
+        assertFalse(FinancistoWebKitConfig.isInAppUri("https://www.financisto.com/".toUri()))
 
         assertFalse(
             FinancistoWebKitConfig.isInAppUri(

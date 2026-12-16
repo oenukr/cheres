@@ -26,8 +26,6 @@ object FinancistoWebKitConfig {
     const val ASSET_BASE_URL: String = "https://$ASSET_HOST/assets/"
 
     private const val ASSET_PATH_PREFIX: String = "/assets/"
-    private const val FINANCISTO_HOST: String = "financisto.com"
-    private const val FINANCISTO_WWW_HOST: String = "www.financisto.com"
     private const val SCHEME_HTTP: String = "http"
     private const val SCHEME_HTTPS: String = "https"
     private const val SCHEME_MAILTO: String = "mailto"
@@ -43,12 +41,7 @@ object FinancistoWebKitConfig {
     fun isInAppUri(uri: Uri?): Boolean {
         val scheme = uri?.scheme?.lowercase(Locale.ROOT)
         val host = uri?.host?.lowercase(Locale.ROOT)
-        return when {
-            scheme == SCHEME_HTTPS && host == ASSET_HOST -> true
-            (scheme == SCHEME_HTTPS || scheme == SCHEME_HTTP) &&
-                (host == FINANCISTO_HOST || host == FINANCISTO_WWW_HOST) -> true
-            else -> false
-        }
+        return scheme == SCHEME_HTTPS && host == ASSET_HOST
     }
 
     fun createAssetLoader(context: Context): WebViewAssetLoader {

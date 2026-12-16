@@ -43,7 +43,10 @@ class AboutViewModelTest {
         viewModel.selectTab(AboutTab.PRIVACY_POLICY)
         advance()
         assertEquals(AboutTab.PRIVACY_POLICY, viewModel.uiState.value.selectedTab)
-        assertEquals("https://financisto.com/privacy.html", viewModel.uiState.value.selectedTab.url)
+        assertEquals(
+            "https://appassets.androidplatform.net/assets/privacy.htm",
+            viewModel.uiState.value.selectedTab.url
+        )
 
         viewModel.selectTab(AboutTab.LICENSE)
         advance()
@@ -68,7 +71,7 @@ class AboutViewModelTest {
         assertEquals("https://appassets.androidplatform.net/assets/whatsnew.htm", AboutTab.WHATS_NEW.url)
 
         assertEquals(R.string.privacy_policy, AboutTab.PRIVACY_POLICY.titleRes)
-        assertEquals("https://financisto.com/privacy.html", AboutTab.PRIVACY_POLICY.url)
+        assertEquals("https://appassets.androidplatform.net/assets/privacy.htm", AboutTab.PRIVACY_POLICY.url)
 
         assertEquals(R.string.license, AboutTab.LICENSE.titleRes)
         assertEquals(

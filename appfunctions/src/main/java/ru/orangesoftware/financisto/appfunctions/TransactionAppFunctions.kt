@@ -122,7 +122,7 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
      * Prepares an expense, income, split transaction, or transfer draft and returns a PendingIntent to review it.
      *
      * Resolves accounts, categories or splits, payee, date, and optional receipt attachment without writing
-     * to the Financisto database yet. If [toAccountName] or [toAccountId] is provided, prepares a transfer
+     * to the Cheres database yet. If [toAccountName] or [toAccountId] is provided, prepares a transfer
      * from the source account to that destination account. If [splits] is non-empty, resolves each entry's
      * category, gathers entries sharing the same category by summing amounts, and creates a split transaction
      * when two or more distinct categories remain; if all entries resolve to a single category, collapses the
@@ -135,7 +135,7 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
      * "Їжа > Продукти"). Categories may be user-defined in any language. Ignored for transfers or split
      * transactions; if null, classifies automatically from payee, note, and transaction history.
      * @param payeeName Optional payee or merchant name (e.g. "Starbucks"). Pending new payees are saved only when
-     * the user confirms the draft in Financisto.
+     * the user confirms the draft in Cheres.
      * @param note Optional note or item description for the transaction.
      * @param isIncome True for income, false or null for expense. Ignored for transfers.
      * @param toAccountName Optional destination account name for transfers. Used when [toAccountId] is null.
@@ -148,7 +148,7 @@ abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
      * precedence over [accountName] and disambiguates duplicate or similar account names.
      * @param toAccountId Optional unique ID of an existing active destination account from [AccountOption.id] for
      * transfers. Takes precedence over [toAccountName]; must be null when [splits] is non-empty.
-     * @return A [PendingIntent] that opens Financisto's pre-filled transaction review screen before saving.
+     * @return A [PendingIntent] that opens the Cheres pre-filled transaction review screen before saving.
      */
     @OptIn(ExperimentalUuidApi::class)
     @AppFunctionDeclaration(isDescribedByKDoc = true)
@@ -445,7 +445,7 @@ private data class ReceiptCategoryResolution(
     val suggestedSplits: List<SuggestedSplit>,
 )
 
-/** Summary of an active Financisto account. */
+/** Summary of an active Cheres account. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class AccountOption(
     /** Unique database identifier of the account. */
@@ -458,7 +458,7 @@ data class AccountOption(
     val type: String,
 )
 
-/** Summary of an existing Financisto transaction category. */
+/** Summary of an existing Cheres transaction category. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class CategoryOption(
     /** Unique database identifier of the category. */

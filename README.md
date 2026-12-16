@@ -1,14 +1,14 @@
-# Financisto
+# Cheres
 
 [![Android CI](https://github.com/oenukr/financisto/actions/workflows/android.yml/badge.svg)](https://github.com/oenukr/financisto/actions/workflows/android.yml)
 
 ## About
 
-Financisto is an open-source personal finance tracker for Android platform.
+**Cheres** is an open-source, privacy-first personal finance tracker for Android.
 
 ## Features
 
-- Multiple accounts, multiple currencies 
+- Multiple accounts, multiple currencies
 - Home currency and exchange rates
 - Transfers with downloadable rates
 - Scheduled & recurring transactions
@@ -20,6 +20,17 @@ Financisto is an open-source personal finance tracker for Android platform.
 - Cloud backup (Dropbox, Google Drive)
 - Automatic daily backups
 - QIF/CSV import/export
+
+## History & Attribution
+
+Cheres is forked from **Financisto** (originally created by Denis Solonenko) and modernized for current Android devices. Full Git commit history and upstream copyright/attribution notices are preserved in accordance with the GNU General Public License v2.0 only. See [NOTICE](NOTICE) for third-party and upstream attributions.
+
+## Migrating from Financisto
+
+Cheres remains compatible with `.backup` files exported from Financisto:
+
+1. In Financisto, create a database backup (`.backup`).
+2. In Cheres, open the menu and restore from that `.backup` file.
 
 ## Licensing
 
