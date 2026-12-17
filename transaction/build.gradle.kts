@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "ru.orangesoftware.financisto.transaction"
+    namespace = "io.github.oenukr.cheres.transaction"
     compileSdk {
         version = preview("38.0-beta1")
     }

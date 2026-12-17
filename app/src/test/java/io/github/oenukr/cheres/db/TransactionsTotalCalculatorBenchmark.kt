@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.db
+
+import io.github.oenukr.cheres.filter.WhereFilter
+import io.github.oenukr.cheres.model.Account
+import io.github.oenukr.cheres.model.Currency
+import io.github.oenukr.cheres.test.AccountBuilder
+import io.github.oenukr.cheres.test.CurrencyBuilder
+import io.github.oenukr.cheres.test.DateTime
+import io.github.oenukr.cheres.test.RateBuilder
+import io.github.oenukr.cheres.test.TransactionBuilder
+import org.junit.Test
+import timber.log.Timber
+import java.util.Calendar
+import kotlin.time.measureTime
+
+class TransactionsTotalCalculatorBenchmark : AbstractDbTest() {
+    private lateinit var currency1: Currency
+    private lateinit var currency2: Currency
+
+    private lateinit var account1: Account
+
+    private lateinit var totalCalculator: TransactionsTotalCalculator
+
+    @Throws(Exception::class)
+    override fun setUp() {
+        super.setUp()
+        currency1 = CurrencyBuilder.withDb(db).name("USD").title("Dollar").symbol("$").create()
+        currency2 = CurrencyBuilder.withDb(db).name("EUR").title("Euro").symbol("€").create()
+
+        totalCalculator = TransactionsTotalCalculator(db, WhereFilter.empty())
+
+        account1 = AccountBuilder.withDb(db).title("Cash").currency(currency1).create()
+    }
+
+    @Test
+    fun should_benchmark_blotter_total_in_home_currency() {
+        val yearAmountOfDataDuration = measureTime {
+            val count: Int = 366
+            val calendar: Calendar = Calendar.getInstance()
+            for (i in count downTo 1) {
+                val date: DateTime = DateTime.fromTimestamp(calendar.getTimeInMillis())
+                createRates(date, i)
+                createTransaction(date.atMidnight(), 1000)
+                createTransaction(date.atNoon(), 2000)
+                createTransaction(date.atDayEnd(), 3000)
+                calendar.add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+        Timber.d("Time to create a year amount of data: ${yearAmountOfDataDuration.inWholeMilliseconds}ms")
+
+        val totalCalculationDuration = measureTime {
+            totalCalculator.getAccountBalance(currency2, account1.id)
+        }
+        Timber.d("Time to get account total: ${totalCalculationDuration.inWholeMilliseconds}ms")
+    }
+
+    private fun createTransaction(date: DateTime, amount: Long) {
+        TransactionBuilder.withDb(db)
+            .account(account1)
+            .dateTime(date)
+            .amount(amount)
+            .create()
+    }
+
+    private fun createRates(date: DateTime, count: Int) {
+        RateBuilder.withDb(db)
+            .from(currency1)
+            .to(currency2)
+            .at(date)
+            .rate(1f / count)
+            .create()
+    }
+}

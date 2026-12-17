@@ -29,7 +29,7 @@ import android.widget.PopupWindow;
 import java.util.ArrayList;
 import java.util.List;
 
-import ru.orangesoftware.financisto.R;
+import io.github.oenukr.cheres.R;
 
 /**
  * Abstraction of a {@link greendroid.widget.QuickAction} wrapper. A QuickActionWidget is

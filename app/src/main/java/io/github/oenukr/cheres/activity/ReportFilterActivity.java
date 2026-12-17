@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.activity;
+
+import android.content.Intent;
+import android.database.Cursor;
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.ListAdapter;
+import android.widget.TextView;
+
+import java.text.DateFormat;
+import java.util.Date;
+
+import io.github.oenukr.cheres.R;
+import io.github.oenukr.cheres.blotter.BlotterFilter;
+import io.github.oenukr.cheres.datetime.DateUtils;
+import io.github.oenukr.cheres.datetime.Period;
+import io.github.oenukr.cheres.filter.Criteria;
+import io.github.oenukr.cheres.filter.DateTimeCriteria;
+import io.github.oenukr.cheres.filter.WhereFilter;
+import io.github.oenukr.cheres.model.Account;
+import io.github.oenukr.cheres.model.Currency;
+import io.github.oenukr.cheres.model.TransactionStatus;
+import io.github.oenukr.cheres.utils.EnumUtils;
+import io.github.oenukr.cheres.utils.TransactionUtils;
+
+public class ReportFilterActivity extends FilterAbstractActivity {
+
+    private static final TransactionStatus[] statuses = TransactionStatus.values();
+
+    private TextView period;
+    private TextView account;
+    private TextView currency;
+    private TextView status;
+
+    private DateFormat df;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        setContentView(R.layout.blotter_filter);
+
+        df = DateUtils.getShortDateFormat(this);
+
+        LinearLayout layout = findViewById(R.id.layout);
+        period = activityLayout.addFilterNodeMinus(layout, R.id.period, R.id.period_clear, R.string.period, R.string.no_filter);
+        account = activityLayout.addFilterNodeMinus(layout, R.id.account, R.id.account_clear, R.string.account, R.string.no_filter);
+        currency = activityLayout.addFilterNodeMinus(layout, R.id.currency, R.id.currency_clear, R.string.currency, R.string.no_filter);
+        initCategorySelector(layout);
+        initPayeeSelector(layout);
+        initProjectSelector(layout);
+        initLocationSelector(layout);
+        status = activityLayout.addFilterNodeMinus(layout, R.id.status, R.id.status_clear, R.string.transaction_status, R.string.no_filter);
+
+        Button bOk = findViewById(R.id.bOK);
+        bOk.setOnClickListener(v -> {
+            Intent data = new Intent();
+            filter.toIntent(data);
+            setResult(RESULT_OK, data);
+            finish();
+        });
+
+        Button bCancel = findViewById(R.id.bCancel);
+        bCancel.setOnClickListener(v -> {
+            setResult(RESULT_CANCELED);
+            finish();
+        });
+
+        ImageButton bNoFilter = findViewById(R.id.bNoFilter);
+        bNoFilter.setOnClickListener(v -> {
+            setResult(RESULT_FIRST_USER);
+            finish();
+        });
+
+        Intent intent = getIntent();
+        if (intent != null) {
+            filter = WhereFilter.fromIntent(intent);
+            updatePeriodFromFilter();
+            updateAccountFromFilter();
+            updateCurrencyFromFilter();
+            updateCategoryFromFilter();
+            updateProjectFromFilter();
+            updatePayeeFromFilter();
+            updateLocationFromFilter();
+            updateStatusFromFilter();
+        }
+
+    }
+
+    private void updatePeriodFromFilter() {
+        DateTimeCriteria c = (DateTimeCriteria) filter.get(BlotterFilter.DATETIME);
+        if (c != null) {
+            Period p = c.getPeriod();
+            if (p.isCustom()) {
+                long periodFrom = c.getLongValue1();
+                long periodTo = c.getLongValue2();
+                period.setText(df.format(new Date(periodFrom)) + "-" + df.format(new Date(periodTo)));
+            } else {
+                period.setText(p.getType().titleId);
+            }
+            showMinusButton(period);
+        } else {
+            clear(BlotterFilter.DATETIME, period);
+        }
+    }
+
+    private void updateAccountFromFilter() {
+        updateEntityFromFilter(BlotterFilter.FROM_ACCOUNT_ID, Account.class, account);
+    }
+
+    private void updateCurrencyFromFilter() {
+        updateEntityFromFilter(BlotterFilter.FROM_ACCOUNT_CURRENCY_ID, Currency.class, currency);
+    }
+
+    private void updateStatusFromFilter() {
+        Criteria c = filter.get(BlotterFilter.STATUS);
+        if (c != null) {
+            TransactionStatus s = TransactionStatus.fromCode(c.getStringValue());
+            status.setText(getString(s.getTitleId()));
+            showMinusButton(status);
+        } else {
+            status.setText(R.string.no_filter);
+            hideMinusButton(status);
+        }
+    }
+
+    @Override
+    protected void onClick(View v, int id) {
+        super.onClick(v, id);
+        if (id == R.id.period) {
+            Intent intent = new Intent(this, DateFilterActivity.class);
+            filter.toIntent(intent);
+            startActivityForResult(intent, 1);
+        } else if (id == R.id.period_clear) {
+            clear(BlotterFilter.DATETIME, period);
+        } else if (id == R.id.account) {
+            Cursor cursor = db.getAllAccounts();
+            startManagingCursor(cursor);
+            ListAdapter adapter = TransactionUtils.createAccountAdapter(this, cursor);
+            Criteria c = filter.get(BlotterFilter.FROM_ACCOUNT_ID);
+            long selectedId = c != null ? c.getLongValue1() : -1;
+            activityLayout.select(this, R.id.account, R.string.account, cursor, adapter, "_id", selectedId);
+        } else if (id == R.id.account_clear) {
+            clear(BlotterFilter.FROM_ACCOUNT_ID, account);
+        } else if (id == R.id.currency) {
+            Cursor cursor = db.getAllCurrencies("name");
+            startManagingCursor(cursor);
+            ListAdapter adapter = TransactionUtils.createCurrencyAdapter(this, cursor);
+            Criteria c = filter.get(BlotterFilter.FROM_ACCOUNT_CURRENCY_ID);
+            long selectedId = c != null ? c.getLongValue1() : -1;
+            activityLayout.select(this, R.id.currency, R.string.currency, cursor, adapter, "_id", selectedId);
+        } else if (id == R.id.currency_clear) {
+            clear(BlotterFilter.FROM_ACCOUNT_CURRENCY_ID, currency);
+        } else if (id == R.id.status) {
+            ArrayAdapter<String> adapter = EnumUtils.createDropDownAdapter(this, statuses);
+            Criteria c = filter.get(BlotterFilter.STATUS);
+            int selectedPos = c != null ? TransactionStatus.fromCode(c.getStringValue()).ordinal() : -1;
+            activityLayout.selectPosition(this, R.id.status, R.string.transaction_status, adapter, selectedPos);
+        } else if (id == R.id.status_clear) {
+            clear(BlotterFilter.STATUS, status);
+        }
+    }
+
+    @Override
+    public void onSelectedId(int id, long selectedId) {
+        super.onSelectedId(id, selectedId);
+        if (id == R.id.account) {
+            filter.put(Criteria.eq(BlotterFilter.FROM_ACCOUNT_ID, String.valueOf(selectedId)));
+            updateAccountFromFilter();
+        } else if (id == R.id.currency) {
+            filter.put(Criteria.eq(BlotterFilter.FROM_ACCOUNT_CURRENCY_ID, String.valueOf(selectedId)));
+            updateCurrencyFromFilter();
+        }
+    }
+
+    @Override
+    public void onSelectedPos(int id, int selectedPos) {
+        super.onSelectedPos(id, selectedPos);
+        if (id == R.id.status) {
+            filter.put(Criteria.eq(BlotterFilter.STATUS, statuses[selectedPos].getDbCode()));
+            updateStatusFromFilter();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 1) {
+            if (resultCode == RESULT_FIRST_USER) {
+                onClick(period, R.id.period_clear);
+            } else if (resultCode == RESULT_OK) {
+                DateTimeCriteria c = WhereFilter.dateTimeFromIntent(data);
+                filter.put(c);
+                updatePeriodFromFilter();
+            }
+        }
+    }
+
+}

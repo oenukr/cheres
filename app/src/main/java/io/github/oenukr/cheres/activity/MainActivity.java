@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.activity;
+
+import android.app.Activity;
+import android.app.TabActivity;
+import android.content.Context;
+import android.content.Intent;
+import android.database.sqlite.SQLiteDatabase;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.View;
+import android.view.Window;
+import android.widget.TabHost;
+import android.widget.TabWidget;
+import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
+
+import io.github.oenukr.cheres.R;
+import io.github.oenukr.cheres.app.DependenciesHolder;
+import io.github.oenukr.cheres.bus.MainTabEvent;
+import io.github.oenukr.cheres.bus.MainTabEventBus;
+import io.github.oenukr.cheres.db.DatabaseAdapter;
+import io.github.oenukr.cheres.db.DatabaseHelper;
+import io.github.oenukr.cheres.dialog.WebViewDialog;
+import io.github.oenukr.cheres.transaction.TransactionEntryRouter;
+import io.github.oenukr.cheres.utils.CurrencyCache;
+import io.github.oenukr.cheres.utils.Logger;
+import io.github.oenukr.cheres.utils.MyPreferences;
+import io.github.oenukr.cheres.utils.PinProtection;
+import kotlinx.coroutines.CoroutineScope;
+import kotlinx.coroutines.Job;
+
+public class MainActivity extends TabActivity implements TabHost.OnTabChangeListener {
+
+    private final Logger logger = new DependenciesHolder().getLogger();
+
+    private final MainTabEventBus mainTabEventBus = new DependenciesHolder().getMainTabEventBus();
+    private final CoroutineScope applicationScope = new DependenciesHolder().getApplicationScope();
+    private Job mainTabEventsJob;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(MyPreferences.switchLocale(base));
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        setContentView(R.layout.main);
+
+        initialLoad();
+
+        final TabHost tabHost = getTabHost();
+
+        setupAccountsTab(tabHost);
+        setupBlotterTab(tabHost);
+        setupBudgetsTab(tabHost);
+        setupReportsTab(tabHost);
+        setupMenuTab(tabHost);
+
+        MyPreferences.StartupScreen screen = MyPreferences.getStartupScreen(this);
+        tabHost.setCurrentTabByTag(screen.tag);
+        tabHost.setOnTabChangedListener(this);
+    }
+
+
+
+    private void onMainTabEvent(MainTabEvent event) {
+        if (event instanceof MainTabEvent.SwitchToMenuTab) {
+            getTabHost().setCurrentTabByTag("menu");
+        } else if (event instanceof MainTabEvent.RefreshCurrentTab) {
+            refreshCurrentTab();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mainTabEventsJob != null) {
+            mainTabEventsJob.cancel(null);
+        }
+        mainTabEventsJob = mainTabEventBus.collectIn(applicationScope, this::onMainTabEvent);
+        PinProtection.unlock(this);
+        if (PinProtection.isUnlocked()) {
+            WebViewDialog.checkVersionAndShowWhatsNewIfNeeded(this);
+            TransactionEntryRouter.launchPendingAiDraftIfPresent(this);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (mainTabEventsJob != null) {
+            mainTabEventsJob.cancel(null);
+            mainTabEventsJob = null;
+        }
+        PinProtection.lock(this);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        PinProtection.immediateLock(this);
+    }
+
+    private void initialLoad() {
+        long t3, t2, t1, t0 = System.currentTimeMillis();
+        DatabaseAdapter db = new DatabaseAdapter(this);
+        db.open();
+        try {
+            SQLiteDatabase x = db.db();
+            x.beginTransaction();
+            t1 = System.currentTimeMillis();
+            try {
+                updateFieldInTable(x, DatabaseHelper.CATEGORY_TABLE, 0, "title", getString(R.string.no_category));
+                updateFieldInTable(x, DatabaseHelper.CATEGORY_TABLE, -1, "title", getString(R.string.split));
+                updateFieldInTable(x, DatabaseHelper.PROJECT_TABLE, 0, "title", getString(R.string.no_project));
+                updateFieldInTable(x, DatabaseHelper.LOCATIONS_TABLE, 0, "name", getString(R.string.current_location));
+                updateFieldInTable(x, DatabaseHelper.LOCATIONS_TABLE, 0, "title", getString(R.string.current_location));
+                x.setTransactionSuccessful();
+            } finally {
+                x.endTransaction();
+            }
+            t2 = System.currentTimeMillis();
+            if (MyPreferences.shouldUpdateHomeCurrency(this)) {
+                db.setDefaultHomeCurrency();
+            }
+            CurrencyCache.initialize(db);
+            t3 = System.currentTimeMillis();
+            if (MyPreferences.shouldRebuildRunningBalance(this)) {
+                db.rebuildRunningBalances();
+            }
+            if (MyPreferences.shouldUpdateAccountsLastTransactionDate(this)) {
+                db.updateAccountsLastTransactionDate();
+            }
+        } finally {
+            db.close();
+        }
+        long t4 = System.currentTimeMillis();
+        logger.d("Load time = " + (t4 - t0) + "ms = " + (t2 - t1) + "ms+" + (t3 - t2) + "ms+" + (t4 - t3) + "ms");
+    }
+
+    private void updateFieldInTable(SQLiteDatabase db, String table, long id, String field, String value) {
+        db.execSQL("update " + table + " set " + field + "=? where _id=?", new Object[]{value, id});
+    }
+
+    @Override
+    public void onTabChanged(String tabId) {
+        logger.d("About to update tab " + tabId);
+        long t0 = System.currentTimeMillis();
+        refreshCurrentTab();
+        long t1 = System.currentTimeMillis();
+        logger.d("Tab " + tabId + " updated in " + (t1 - t0) + "ms");
+    }
+
+    public void refreshCurrentTab() {
+        Activity currentActivity = getLocalActivityManager().getCurrentActivity();
+        if (currentActivity instanceof RefreshSupportedActivity activity) {
+            activity.recreateCursor();
+            activity.integrityCheck();
+        }
+    }
+
+    private void setupAccountsTab(TabHost tabHost) {
+        addTab(tabHost, "accounts", R.string.accounts, R.drawable.ic_tab_accounts, new Intent(this, AccountListActivity.class));
+    }
+
+    private void setupBlotterTab(TabHost tabHost) {
+        Intent intent = new Intent(this, BlotterActivity.class);
+        intent.putExtra(BlotterActivity.SAVE_FILTER, true);
+        intent.putExtra(BlotterActivity.EXTRA_FILTER_ACCOUNTS, true);
+        addTab(tabHost, "blotter", R.string.blotter, R.drawable.ic_tab_blotter, intent);
+    }
+
+    private void setupBudgetsTab(TabHost tabHost) {
+        addTab(tabHost, "budgets", R.string.budgets, R.drawable.ic_tab_budgets, new Intent(this, BudgetListActivity.class));
+    }
+
+    private void setupReportsTab(TabHost tabHost) {
+        addTab(tabHost, "reports", R.string.reports, R.drawable.ic_tab_reports, new Intent(this, ReportsListActivity.class));
+    }
+
+    private void setupMenuTab(TabHost tabHost) {
+        addTab(tabHost, "menu", R.string.menu, R.drawable.ic_tab_menu, new Intent(this, MenuListActivity_.class));
+    }
+
+    private void addTab(TabHost tabHost, String tag, int titleResId, int iconResId, Intent intent) {
+        tabHost.addTab(tabHost.newTabSpec(tag)
+                .setIndicator(getString(titleResId), ContextCompat.getDrawable(this, iconResId))
+                .setContent(intent));
+        
+        TabWidget tabWidget = tabHost.getTabWidget();
+        View tabView = tabWidget.getChildTabViewAt(tabWidget.getTabCount() - 1);
+        if (tabView != null) {
+            TextView title = tabView.findViewById(android.R.id.title);
+            if (title != null) {
+                title.setSingleLine(true);
+                title.setMaxLines(1);
+                title.setEllipsize(TextUtils.TruncateAt.END);
+            }
+        }
+    }
+
+}

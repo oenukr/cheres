@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.export.qif;
+
+import android.content.Context;
+import android.database.Cursor;
+
+import androidx.annotation.NonNull;
+
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import io.github.oenukr.cheres.blotter.BlotterFilter;
+import io.github.oenukr.cheres.db.DatabaseAdapter;
+import io.github.oenukr.cheres.export.Export;
+import io.github.oenukr.cheres.filter.Criteria;
+import io.github.oenukr.cheres.filter.WhereFilter;
+import io.github.oenukr.cheres.model.Account;
+import io.github.oenukr.cheres.model.Category;
+import io.github.oenukr.cheres.model.CategoryTree;
+import io.github.oenukr.cheres.model.Transaction;
+
+public class QifExport extends Export {
+
+    private final DatabaseAdapter db;
+    private final QifExportOptions options;
+    private final CategoryTree<Category> categories;
+    private final Map<Long, Category> categoriesMap;
+    private final Map<Long, Account> accountsMap;
+
+    public QifExport(Context context, DatabaseAdapter db, QifExportOptions options) {
+        super(context, false);
+        this.db = db;
+        this.options = options;
+        this.categories = db.getCategoriesTree(false);
+        this.categoriesMap = categories.asMap();
+        this.accountsMap = db.getAllAccountsMap();
+    }
+
+    @Override
+    protected void writeHeader(@NonNull BufferedWriter bw) {
+        // no header
+    }
+
+    @Override
+    protected void writeBody(@NonNull BufferedWriter bw) throws IOException {
+        QifBufferedWriter qifWriter = new QifBufferedWriter(bw);
+        writeCategories(qifWriter);
+        writeAccountsAndTransactions(qifWriter);
+    }
+
+    private void writeCategories(QifBufferedWriter qifWriter) throws IOException {
+        if (!categories.isEmpty()) {
+            qifWriter.writeCategoriesHeader();
+            for (Category c : categories) {
+                writeCategory(qifWriter, c);
+            }
+        }
+    }
+
+    private void writeCategory(QifBufferedWriter qifWriter, Category c) throws IOException {
+        QifCategory qifCategory = QifCategory.fromCategory(c);
+        qifCategory.writeTo(qifWriter);
+        if (c.hasChildren()) {
+            for (Category child : c.children) {
+                writeCategory(qifWriter, child);
+            }
+        }
+    }
+
+    private void writeAccountsAndTransactions(QifBufferedWriter qifWriter) throws IOException {
+        List<Account> accounts = db.getAllAccountsList();
+        for (Account a : accounts) {
+            if (isSelectedAccount(a)) {
+                QifAccount qifAccount = writeAccount(qifWriter, a);
+                writeTransactionsForAccount(qifWriter, qifAccount, a);
+            }
+        }
+    }
+
+    private boolean isSelectedAccount(Account a) {
+        long[] selectedAccounts = options.getSelectedAccounts();
+        if (selectedAccounts == null || selectedAccounts.length == 0) {
+            return true;
+        }
+        for (long id : selectedAccounts) {
+            if (id == a.id) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private QifAccount writeAccount(QifBufferedWriter qifWriter, Account a) throws IOException {
+        QifAccount qifAccount = QifAccount.fromAccount(a);
+        qifAccount.writeTo(qifWriter);
+        return qifAccount;
+    }
+
+    private void writeTransactionsForAccount(QifBufferedWriter qifWriter, QifAccount qifAccount, Account account) throws IOException {
+        try (Cursor c = getBlotterForAccount(account)) {
+            boolean addHeader = true;
+            while (c.moveToNext()) {
+                if (addHeader) {
+                    qifWriter.write("!Type:").write(qifAccount.type).newLine();
+                    addHeader = false;
+                }
+                QifTransaction qifTransaction = QifTransaction.fromBlotterCursor(c, categoriesMap, accountsMap);
+                if (qifTransaction.isSplit()) {
+                    List<QifTransaction> qifSplits = fromTransactions(
+                            db.getSplitsForTransaction(qifTransaction.id), categoriesMap, accountsMap);
+                    qifTransaction.setSplits(qifSplits);
+                }
+                qifTransaction.writeTo(qifWriter, options);
+            }
+        }
+    }
+
+    private List<QifTransaction> fromTransactions(List<Transaction> transactions, Map<Long, Category> categoriesMap, Map<Long, Account> accountsMap) {
+        List<QifTransaction> qifTransactions = new ArrayList<>(transactions.size());
+        for (Transaction transaction : transactions) {
+            QifTransaction qifTransaction = QifTransaction.fromTransaction(transaction, categoriesMap, accountsMap);
+            qifTransactions.add(qifTransaction);
+        }
+        return qifTransactions;
+    }
+
+    private Cursor getBlotterForAccount(Account account) {
+        WhereFilter accountFilter = WhereFilter.copyOf(options.getFilter());
+        accountFilter.put(Criteria.eq(BlotterFilter.FROM_ACCOUNT_ID, String.valueOf(account.id)));
+        return db.getBlotterForAccount(accountFilter);
+    }
+
+    @Override
+    protected void writeFooter(@NonNull BufferedWriter bw) throws IOException {
+        // no footer
+    }
+
+    @Override
+    protected String getExtension() {
+        return ".qif";
+    }
+
+}

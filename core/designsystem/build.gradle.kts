@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "ru.orangesoftware.financisto.core.designsystem"
+    namespace = "io.github.oenukr.cheres.core.designsystem"
     compileSdk {
         version = preview("38.0-beta1")
     }

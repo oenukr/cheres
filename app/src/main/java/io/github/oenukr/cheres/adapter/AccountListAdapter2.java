@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.adapter;
+
+import static io.github.oenukr.cheres.db.DatabaseMappersKt.toAccount;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.ResourceCursorAdapter;
+import android.widget.TextView;
+
+import java.text.DateFormat;
+import java.util.Date;
+
+import io.github.oenukr.cheres.R;
+import io.github.oenukr.cheres.app.DependenciesHolder;
+import io.github.oenukr.cheres.datetime.DateUtils;
+import io.github.oenukr.cheres.db.DatabaseAdapter;
+import io.github.oenukr.cheres.model.Account;
+import io.github.oenukr.cheres.model.AccountType;
+import io.github.oenukr.cheres.model.AccountUiMapper;
+import io.github.oenukr.cheres.model.AccountUiState;
+import io.github.oenukr.cheres.utils.MyPreferences;
+import io.github.oenukr.cheres.utils.Utils;
+
+public class AccountListAdapter2 extends ResourceCursorAdapter {
+
+    private final DatabaseAdapter db;
+    private final Utils u;
+    private final DateFormat df;
+    private final boolean isShowAccountLastTransactionDate;
+
+    public AccountListAdapter2(Context context, Cursor c) {
+        super(context, R.layout.account_list_item, c);
+        this.db = new DependenciesHolder().getDatabaseAdapter();
+        this.u = new Utils(context);
+        this.df = DateUtils.getShortDateFormat(context);
+        this.isShowAccountLastTransactionDate = MyPreferences.isShowAccountLastTransactionDate(context);
+    }
+
+    @Override
+    public View newView(Context context, Cursor cursor, ViewGroup parent) {
+        View view = super.newView(context, cursor, parent);
+        return AccountListItemHolder.create(view);
+    }
+
+    @Override
+    public void bindView(View view, Context context, Cursor cursor) {
+        Account a = toAccount(cursor, db);
+        AccountListItemHolder v = (AccountListItemHolder) view.getTag();
+
+        v.centerView.setText(a.title);
+
+        AccountUiState uiState = AccountUiMapper.toUiState(a, context);
+        AccountType type = uiState.getAccountType();
+        v.iconView.setImageResource(uiState.getIconResId());
+        if (a.isActive) {
+            v.iconView.getDrawable().mutate().setAlpha(0xFF);
+            v.iconOverView.setVisibility(View.INVISIBLE);
+        } else {
+            v.iconView.getDrawable().mutate().setAlpha(0x77);
+            v.iconOverView.setVisibility(View.VISIBLE);
+        }
+
+        StringBuilder sb = new StringBuilder();
+        if (!Utils.isEmpty(a.issuer)) {
+            sb.append(a.issuer);
+        }
+        if (!Utils.isEmpty(a.number)) {
+            sb.append(" #").append(a.number);
+        }
+        if (sb.length() == 0) {
+            sb.append(uiState.getTypeLabel());
+        }
+        v.topView.setText(sb.toString());
+
+        long date = a.creationDate;
+        if (isShowAccountLastTransactionDate && a.lastTransactionDate > 0) {
+            date = a.lastTransactionDate;
+        }
+        v.bottomView.setText(df.format(new Date(date)));
+
+        long amount = a.totalAmount;
+        if (type == AccountType.CREDIT_CARD && a.limitAmount != 0) {
+            long limitAmount = Math.abs(a.limitAmount);
+            long balance = limitAmount + amount;
+            long balancePercentage = 10000 * balance / limitAmount;
+            u.setAmountText(v.rightView, a.currency, amount, false);
+            u.setAmountText(v.rightCenterView, a.currency, balance, false);
+            v.rightView.setVisibility(View.VISIBLE);
+            v.progressBar.setMax(10000);
+            v.progressBar.setProgress((int) balancePercentage);
+            v.progressBar.setVisibility(View.VISIBLE);
+        } else {
+            u.setAmountText(v.rightCenterView, a.currency, amount, false);
+            v.rightView.setVisibility(View.GONE);
+            v.progressBar.setVisibility(View.GONE);
+        }
+    }
+
+    private static class AccountListItemHolder {
+        ImageView iconView;
+        ImageView iconOverView;
+        TextView topView;
+        TextView centerView;
+        TextView bottomView;
+        TextView rightCenterView;
+        TextView rightView;
+        ProgressBar progressBar;
+
+        public static View create(View view) {
+            AccountListItemHolder v = new AccountListItemHolder();
+            v.iconView = view.findViewById(R.id.icon);
+            v.iconOverView = view.findViewById(R.id.active_icon);
+            v.topView = view.findViewById(R.id.top);
+            v.centerView = view.findViewById(R.id.center);
+            v.bottomView = view.findViewById(R.id.bottom);
+            v.rightCenterView = view.findViewById(R.id.right_center);
+            v.rightView = view.findViewById(R.id.right);
+            v.rightView.setVisibility(View.GONE);
+            v.progressBar = view.findViewById(R.id.progress);
+            v.progressBar.setVisibility(View.GONE);
+            view.setTag(v);
+            return view;
+        }
+    }
+}
