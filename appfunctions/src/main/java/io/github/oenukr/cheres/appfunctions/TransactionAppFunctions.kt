@@ -29,7 +29,7 @@ import kotlin.uuid.Uuid
 @RequiresApi(value = 36)
 @AppFunctionServiceEntryPoint(
     serviceName = "TransactionAppFunctionService",
-    appFunctionXmlFileName = "financisto_app_function_service",
+    appFunctionXmlFileName = "cheres_app_function_service",
 )
 abstract class TransactionAppFunctions : AppFunctionService(), KoinComponent {
 

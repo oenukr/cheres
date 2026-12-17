@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.financisto.detekt)
+    alias(libs.plugins.cheres.detekt)
     alias(libs.plugins.kover)
     id("kotlin-parcelize")
 }

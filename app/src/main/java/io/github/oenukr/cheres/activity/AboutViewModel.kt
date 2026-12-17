@@ -17,7 +17,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.savedstate.SavedStateContainer
 import io.github.oenukr.cheres.R
-import io.github.oenukr.cheres.ui.web.FinancistoWebKitConfig
+import io.github.oenukr.cheres.ui.web.CheresWebKitConfig
 import io.github.oenukr.cheres.ui.web.WebPageErrorReason
 import io.github.oenukr.cheres.ui.web.WebPageLoadState
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,10 +28,10 @@ enum class AboutTab(
     @param:StringRes val titleRes: Int,
     val url: String,
 ) {
-    WHATS_NEW(R.string.whats_new, FinancistoWebKitConfig.assetUrl("whatsnew.htm")),
-    PRIVACY_POLICY(R.string.privacy_policy, FinancistoWebKitConfig.assetUrl("privacy.htm")),
-    LICENSE(R.string.license, FinancistoWebKitConfig.assetUrl("gpl-2.0-standalone.htm")),
-    ABOUT(R.string.about, FinancistoWebKitConfig.assetUrl("about.htm")),
+    WHATS_NEW(R.string.whats_new, CheresWebKitConfig.assetUrl("whatsnew.htm")),
+    PRIVACY_POLICY(R.string.privacy_policy, CheresWebKitConfig.assetUrl("privacy.htm")),
+    LICENSE(R.string.license, CheresWebKitConfig.assetUrl("gpl-2.0-standalone.htm")),
+    ABOUT(R.string.about, CheresWebKitConfig.assetUrl("about.htm")),
 }
 
 data class AboutUiState(

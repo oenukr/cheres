@@ -19,7 +19,7 @@ import io.github.oenukr.cheres.transaction.model.ProjectOption
 import io.github.oenukr.cheres.transaction.model.TransactionStatusOption
 import timber.log.Timber
 
-internal object FinancistoTransactionMapper {
+internal object CheresTransactionMapper {
     internal const val STORAGE_DECIMALS = 2
     internal val POW10 = longArrayOf(1L, 10L, 100L, 1_000L, 10_000L)
     private const val RECENT_NOTES_LIMIT = 8
@@ -204,14 +204,14 @@ internal fun rescaleSplitMinorUnits(
 ): List<Long> {
     if (rawAmounts.isEmpty()) return emptyList()
     val scaled = LongArray(rawAmounts.size) { idx ->
-        FinancistoTransactionMapper.rescaleMinorUnits(rawAmounts[idx], fromDecimals, toDecimals)
+        CheresTransactionMapper.rescaleMinorUnits(rawAmounts[idx], fromDecimals, toDecimals)
     }
     var remaining = targetTotal - scaled.sum()
     if (remaining != 0L) {
         val step = if (remaining > 0L) 1L else -1L
-        val maxIdx = FinancistoTransactionMapper.POW10.lastIndex
+        val maxIdx = CheresTransactionMapper.POW10.lastIndex
         val shift = (fromDecimals.coerceIn(0, maxIdx) - toDecimals.coerceIn(0, maxIdx)).coerceAtLeast(0)
-        val roundModulus = FinancistoTransactionMapper.POW10[shift]
+        val roundModulus = CheresTransactionMapper.POW10[shift]
         remaining = distributeSplitRemainder(scaled, step, remaining) { idx, current, next ->
             current == 0L && preservesNonZeroSign(rawAmounts[idx], next)
         }

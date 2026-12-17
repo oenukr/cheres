@@ -17,10 +17,10 @@ import io.github.oenukr.cheres.appfunctions.TransactionSplit
 import io.github.oenukr.cheres.db.DatabaseAdapter
 import io.github.oenukr.cheres.db.DatabaseHelper
 import io.github.oenukr.cheres.model.resolvedAccountType
-import io.github.oenukr.cheres.transaction.FinancistoDraftSessionStore
-import io.github.oenukr.cheres.transaction.FinancistoTransactionMapper
-import io.github.oenukr.cheres.transaction.FinancistoTransactionMapper.STORAGE_DECIMALS
-import io.github.oenukr.cheres.transaction.FinancistoTransactionMapper.rescaleMinorUnits
+import io.github.oenukr.cheres.transaction.CheresDraftSessionStore
+import io.github.oenukr.cheres.transaction.CheresTransactionMapper
+import io.github.oenukr.cheres.transaction.CheresTransactionMapper.STORAGE_DECIMALS
+import io.github.oenukr.cheres.transaction.CheresTransactionMapper.rescaleMinorUnits
 import io.github.oenukr.cheres.transaction.TransactionEntryRouter
 import io.github.oenukr.cheres.transaction.model.DraftSplit
 import io.github.oenukr.cheres.transaction.model.TransactionDraft
@@ -39,7 +39,7 @@ import kotlin.math.abs
 
 class AppFunctionDatabaseImpl(
     private val db: DatabaseAdapter,
-    private val draftSessionStore: FinancistoDraftSessionStore,
+    private val draftSessionStore: CheresDraftSessionStore,
 ) : AppFunctionDatabase {
 
     override fun getAccounts(): List<AccountInfo> {
@@ -58,7 +58,7 @@ class AppFunctionDatabaseImpl(
     }
 
     override fun getCategories(): List<CategoryInfo> {
-        return FinancistoTransactionMapper.loadCategories(db).map { category ->
+        return CheresTransactionMapper.loadCategories(db).map { category ->
             CategoryInfo(
                 id = category.id,
                 title = category.title,
@@ -188,13 +188,13 @@ class AppFunctionDatabaseImpl(
             splits = scaleDraftSplits(draft.splits, fromDecimals, signedTotalMinor),
             receiptAttachFailed = draft.receiptAttachFailed,
         )
-        // Save as pending auto-open fallback when the user switches to Financisto manually;
+        // Save as pending auto-open fallback when the user switches to Cheres manually;
         // the AppFunctions host invokes the returned PendingIntent as the primary launch channel.
         if (!draftSessionStore.savePendingDraft(uiDraft)) {
             Timber.w("Failed to save pending auto-open fallback for AI draft: %s", uiDraft.draftId)
         }
         val intent = TransactionEntryRouter.createAiDraftIntent(context, uiDraft).apply {
-            data = "financisto://ai-draft/${Uri.encode(draft.draftId)}".toUri()
+            data = "cheres://ai-draft/${Uri.encode(draft.draftId)}".toUri()
         }
         return PendingIntent.getActivity(
             context,

@@ -7,28 +7,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 
-object FinancistoTheme {
-    val semanticColors: FinancistoSemanticColors
+object CheresTheme {
+    val semanticColors: CheresSemanticColors
         @Composable
         @ReadOnlyComposable
-        get() = LocalFinancistoSemanticColors.current
+        get() = LocalCheresSemanticColors.current
 
-    val dimens: FinancistoDimens = FinancistoDimens
+    val dimens: CheresDimens = CheresDimens
 }
 
 @Composable
-fun FinancistoTheme(
+fun CheresTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) FinancistoDarkColorScheme else FinancistoLightColorScheme
-    val semanticColors = if (darkTheme) DarkFinancistoSemanticColors else LightFinancistoSemanticColors
+    val colorScheme = if (darkTheme) CheresDarkColorScheme else CheresLightColorScheme
+    val semanticColors = if (darkTheme) DarkCheresSemanticColors else LightCheresSemanticColors
 
-    CompositionLocalProvider(LocalFinancistoSemanticColors provides semanticColors) {
+    CompositionLocalProvider(LocalCheresSemanticColors provides semanticColors) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = FinancistoTypography,
-            shapes = FinancistoShapes,
+            typography = CheresTypography,
+            shapes = CheresShapes,
             content = content,
         )
     }

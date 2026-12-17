@@ -111,7 +111,7 @@ android-application = { id = "com.android.application", version.ref = "android_t
 android-library = { id = "com.android.library", version.ref = "android_tools" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
-financisto-detekt = { id = "financisto.detekt" }
+cheres-detekt = { id = "cheres.detekt" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

@@ -163,9 +163,9 @@ object TransactionEntryRouter {
     fun launchPendingAiDraftIfPresent(
         context: Context,
         currentDraftId: String? = null,
-        draftSessionStore: FinancistoDraftSessionStore =
-            GlobalContext.getOrNull()?.getOrNull<FinancistoDraftSessionStore>()
-                ?: FinancistoDraftSessionStore(context.applicationContext),
+        draftSessionStore: CheresDraftSessionStore =
+            GlobalContext.getOrNull()?.getOrNull<CheresDraftSessionStore>()
+                ?: CheresDraftSessionStore(context.applicationContext),
     ): Boolean {
         val draft = draftSessionStore.consumePendingAutoOpenDraft(currentDraftId) ?: return false
         context.startActivity(createAiDraftIntent(context, draft))

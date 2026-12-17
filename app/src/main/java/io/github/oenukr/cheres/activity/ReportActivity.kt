@@ -57,7 +57,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.oenukr.cheres.R
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.db.DatabaseHelper.ReportColumns
 import io.github.oenukr.cheres.filter.Criteria
 import io.github.oenukr.cheres.filter.WhereFilter
@@ -113,7 +113,7 @@ class ReportActivity : ComponentActivity(), RefreshSupportedActivity {
 
             val uiState by reportsViewModel.uiState
 
-            FinancistoTheme {
+            CheresTheme {
                 ReportScreen(uiState = uiState)
             }
         }

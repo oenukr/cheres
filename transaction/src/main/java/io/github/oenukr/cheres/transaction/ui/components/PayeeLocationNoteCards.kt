@@ -50,7 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.LocationOption
 import io.github.oenukr.cheres.transaction.model.PayeeOption
@@ -130,10 +130,10 @@ private fun PayeeCardHeaderRow(
     onQueryChanged: (String) -> Unit,
     onClear: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     val displayValue = activePayeeName ?: query.ifBlank { stringResource(R.string.tx_placeholder_no_payee) }
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(FinancistoTheme.dimens.RadiusTile))
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(CheresTheme.dimens.RadiusTile))
             .clickable(enabled = enabled, onClick = onToggleExpand),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -199,7 +199,7 @@ private fun PayeeSuggestionsSection(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 8.dp),
-            color = FinancistoTheme.semanticColors.heroBorder,
+            color = CheresTheme.semanticColors.heroBorder,
         )
         Text(
             text = stringResource(R.string.tx_header_suggestions),
@@ -301,11 +301,11 @@ private fun LocationCardHeaderRow(
     onClear: () -> Unit,
     onCreateNewLocation: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(FinancistoTheme.dimens.RadiusTile))
+            .clip(RoundedCornerShape(CheresTheme.dimens.RadiusTile))
             .clickable(enabled = enabled, onClick = onToggleExpand),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -404,7 +404,7 @@ private fun LocationSuggestionsSection(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 8.dp),
-            color = FinancistoTheme.semanticColors.heroBorder,
+            color = CheresTheme.semanticColors.heroBorder,
         )
         SuggestionOptionRow(
             title = stringResource(R.string.tx_option_current_location_gps),
@@ -449,7 +449,7 @@ internal fun InlineSearchInputField(
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,
-        cursorBrush = SolidColor(FinancistoTheme.semanticColors.activeBorder),
+        cursorBrush = SolidColor(CheresTheme.semanticColors.activeBorder),
         textStyle = MaterialTheme.typography.titleSmall.copy(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -546,7 +546,7 @@ private fun RecentNotesChipRow(
     onSelectRecentNote: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     Column(modifier = modifier) {
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = semantic.heroBorder)
         FlexBox(
@@ -604,7 +604,7 @@ private val SampleRecentNotes = listOf("Weekly groceries", "Gas station", "Dinne
 @Preview(name = "Payee Field Card - Expanded Light", showBackground = true)
 @Composable
 private fun PayeeFieldCardExpandedPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 PayeeFieldCard(
@@ -627,7 +627,7 @@ private fun PayeeFieldCardExpandedPreview() {
 @Preview(name = "Location & Note Cards - Dark", showBackground = true)
 @Composable
 private fun LocationAndNoteCardsDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(
                 modifier = Modifier.padding(16.dp),

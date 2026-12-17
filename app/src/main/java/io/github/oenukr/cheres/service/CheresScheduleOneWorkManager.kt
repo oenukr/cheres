@@ -11,7 +11,7 @@ import io.github.oenukr.cheres.activity.AccountWidget
 import io.github.oenukr.cheres.db.DatabaseAdapter
 import io.github.oenukr.cheres.model.TransactionInfo
 
-class FinancistoScheduleOneWorkManager(
+class CheresScheduleOneWorkManager(
     context: Context,
     workerParams: WorkerParameters,
 ) : Worker(context, workerParams), NotificationPresentation {

@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.financisto.detekt)
+    alias(libs.plugins.cheres.detekt)
 }
 
 android {

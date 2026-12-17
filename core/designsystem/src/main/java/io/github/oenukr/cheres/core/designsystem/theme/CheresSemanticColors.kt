@@ -6,7 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 @Immutable
-data class FinancistoSemanticColors(
+data class CheresSemanticColors(
     val expenseContainer: Color,
     val onExpenseContainer: Color,
     val incomeContainer: Color,
@@ -38,7 +38,7 @@ data class FinancistoSemanticColors(
     val chipText: Color,
 )
 
-val LightFinancistoSemanticColors = FinancistoSemanticColors(
+val LightCheresSemanticColors = CheresSemanticColors(
     expenseContainer = Color(0xFFF9ECE8),
     onExpenseContainer = Color(0xFF86382E),
     incomeContainer = Color(0xFFE8F5E9),
@@ -70,7 +70,7 @@ val LightFinancistoSemanticColors = FinancistoSemanticColors(
     chipText = Color(0xFF4E397B),
 )
 
-val DarkFinancistoSemanticColors = FinancistoSemanticColors(
+val DarkCheresSemanticColors = CheresSemanticColors(
     expenseContainer = Color(0xFF4A2520),
     onExpenseContainer = Color(0xFFFFCFC8),
     incomeContainer = Color(0xFF1B3A2A),
@@ -102,4 +102,4 @@ val DarkFinancistoSemanticColors = FinancistoSemanticColors(
     chipText = Color(0xFFE2D4FF),
 )
 
-val LocalFinancistoSemanticColors = staticCompositionLocalOf { LightFinancistoSemanticColors }
+val LocalCheresSemanticColors = staticCompositionLocalOf { LightCheresSemanticColors }

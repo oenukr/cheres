@@ -33,7 +33,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import io.github.oenukr.cheres.R
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import timber.log.Timber
 
 @Composable
@@ -42,7 +42,7 @@ fun PermissionsPreferenceContent(
     onBackupFolderSelected: (Uri) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FinancistoTheme {
+    CheresTheme {
         Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
             Content(
                 uiState = uiState,

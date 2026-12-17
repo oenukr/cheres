@@ -24,7 +24,7 @@ tasks.register("detektFormat") {
 
 tasks.register("verifyDetektConvention") {
     group = "verification"
-    description = "Verifies that every Gradle module declared in settings.gradle.kts applies financisto.detekt."
+    description = "Verifies that every Gradle module declared in settings.gradle.kts applies cheres.detekt."
     val rootDirFile = layout.projectDirectory.asFile
     doLast {
         val commentOrString = Regex("\"(?:\\\\.|[^\"\\\\])*\"|/\\*[\\s\\S]*?\\*/|//[^\\n]*")
@@ -40,7 +40,7 @@ tasks.register("verifyDetektConvention") {
         val includeRegex = Regex("\\binclude\\s*\\(([^)]*)\\)", RegexOption.DOT_MATCHES_ALL)
         val quotedModuleRegex = Regex("""["'](:[^"']+)["']""")
         val pluginRegex = Regex(
-            """\balias\s*\(\s*libs\.plugins\.financisto\.detekt\s*\)|\bid\s*\(\s*["']financisto\.detekt["']\s*\)"""
+            """\balias\s*\(\s*libs\.plugins\.cheres\.detekt\s*\)|\bid\s*\(\s*["']cheres\.detekt["']\s*\)"""
         )
 
         val modules = linkedSetOf<String>()
@@ -66,15 +66,15 @@ tasks.register("verifyDetektConvention") {
             val cleanedBuild = stripComments(buildFile.readText())
             if (!pluginRegex.containsMatchIn(cleanedBuild)) {
                 violations.add(
-                    "${buildFile.relativeTo(rootDirFile).path}: missing financisto.detekt " +
-                        "(apply alias(libs.plugins.financisto.detekt))"
+                    "${buildFile.relativeTo(rootDirFile).path}: missing cheres.detekt " +
+                        "(apply alias(libs.plugins.cheres.detekt))"
                 )
             }
         }
 
         if (violations.isNotEmpty()) {
             throw GradleException(
-                "Every Gradle module in settings.gradle.kts must apply financisto.detekt:\n" +
+                "Every Gradle module in settings.gradle.kts must apply cheres.detekt:\n" +
                     violations.joinToString("\n") { "  - $it" }
             )
         }

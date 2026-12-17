@@ -85,7 +85,7 @@
     <ID>ProtectedMemberInFinalClass:SmsTemplateListAsyncAdapter.kt:SmsTemplateListAsyncAdapter$protected fun createContextMenus: List&lt;MenuItemInfo&gt;</ID>
     <ID>ProtectedMemberInFinalClass:SmsTemplateListAsyncAdapter.kt:SmsTemplateListAsyncAdapter$protected fun onItemAction: Boolean</ID>
     <ID>ReturnCount:AbstractListActivity.kt:AbstractListActivity$open fun onPopupItemSelected: Boolean</ID>
-    <ID>ReturnCount:FinancistoAutoBackupWorkManager.kt:FinancistoAutoBackupWorkManager$override fun doWork: Result</ID>
+    <ID>ReturnCount:CheresAutoBackupWorkManager.kt:CheresAutoBackupWorkManager$override fun doWork: Result</ID>
     <ID>ReturnCount:IntegrityCheckAutobackup.kt:IntegrityCheckAutobackup$override fun check: Result</ID>
     <ID>ReturnCount:IntegrityCheckTask.kt:IntegrityCheckTask$fun execute: IntegrityCheckTask</ID>
     <ID>ReturnCount:PurgeAccountActivity.kt:PurgeAccountActivity$private fun loadAccount: Boolean</ID>
@@ -97,7 +97,7 @@
     <ID>SwallowedException:PlannerViewModelAdversarialTest.kt:PlannerViewModelAdversarialTest$e: CancellationException</ID>
     <ID>ThrowingExceptionsWithoutMessageOrCause:TimberLogger.kt:TimberTree$Throwable()</ID>
     <ID>TooGenericExceptionCaught:DatabaseMappers.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:FinancistoAutoBackupWorkManager.kt:FinancistoAutoBackupWorkManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CheresAutoBackupWorkManager.kt:CheresAutoBackupWorkManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MenuListItem.kt:MenuListItem.MENU_DONATE$ex: Exception</ID>
     <ID>TooGenericExceptionThrown:BaseExchangeRateDownloaderTest.kt:BaseExchangeRateDownloaderTest.&lt;no name provided&gt;$throw RuntimeException("Boom")</ID>
     <ID>TooGenericExceptionThrown:HttpClientWrapper.kt:HttpClientWrapper$throw RuntimeException("HTTP Error: ${response.status}")</ID>

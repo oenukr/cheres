@@ -7,7 +7,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 
 @Preview(name = "CompactW-CompactH 400x400", widthDp = 400, heightDp = 400, showBackground = true)
 @Preview(name = "CompactW-MediumH 400x500", widthDp = 400, heightDp = 500, showBackground = true)
@@ -71,7 +71,7 @@ fun ScreenshotSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    FinancistoTheme {
+    CheresTheme {
         Surface(modifier = modifier, color = MaterialTheme.colorScheme.background, content = content)
     }
 }

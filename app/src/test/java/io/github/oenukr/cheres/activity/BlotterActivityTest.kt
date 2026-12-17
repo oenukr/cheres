@@ -21,7 +21,7 @@ import io.github.oenukr.cheres.test.CategoryBuilder
 import io.github.oenukr.cheres.test.CurrencyBuilder
 import io.github.oenukr.cheres.test.DateTime
 import io.github.oenukr.cheres.test.TransactionBuilder
-import io.github.oenukr.cheres.transaction.FinancistoTransactionRepository
+import io.github.oenukr.cheres.transaction.CheresTransactionRepository
 import io.github.oenukr.cheres.transaction.model.SaveTransactionCommand
 import io.github.oenukr.cheres.transaction.model.TransactionIds
 import io.github.oenukr.cheres.transaction.model.TransactionMode
@@ -177,7 +177,7 @@ class BlotterActivityTest : AbstractDbTest() {
         assertTrue("Expected initial total to contain 10.00, got: $initialTotal", initialTotal.contains("10.00"))
 
         controller.pause()
-        val repository = FinancistoTransactionRepository(context, db)
+        val repository = CheresTransactionRepository(context, db)
         runBlocking {
             repository.saveTransaction(
                 SaveTransactionCommand(

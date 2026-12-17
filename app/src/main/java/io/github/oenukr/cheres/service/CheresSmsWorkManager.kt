@@ -18,7 +18,7 @@ import io.github.oenukr.cheres.db.DatabaseAdapter
 import io.github.oenukr.cheres.model.TransactionInfo
 import io.github.oenukr.cheres.utils.MyPreferences
 
-class FinancistoSmsWorkManager(
+class CheresSmsWorkManager(
     context: Context,
     workerParams: WorkerParameters,
 ) : Worker(context, workerParams), NotificationPresentation {

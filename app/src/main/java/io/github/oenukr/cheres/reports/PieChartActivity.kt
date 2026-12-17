@@ -37,7 +37,7 @@ import io.github.koalaplot.core.pie.PieChart
 import io.github.koalaplot.core.pie.PieLabelPlacement
 import io.github.koalaplot.core.util.ExperimentalKoalaPlotApi
 import io.github.oenukr.cheres.R
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.utils.MyPreferences
 import io.github.oenukr.cheres.utils.PinProtection
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -89,7 +89,7 @@ class PieChartActivity : ComponentActivity() {
                 }
             }
 
-            FinancistoTheme {
+            CheresTheme {
                 PieChartContent(uiState = uiState)
             }
         }

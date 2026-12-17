@@ -68,7 +68,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -122,8 +122,8 @@ fun FormFieldCardSurface(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     val borderColor = if (isActive) semantic.activeBorder else semantic.cardBorder
     val borderWidth = if (isActive) dimens.ActiveBorderWidth else dimens.DefaultBorderWidth
     val shape = RoundedCornerShape(dimens.RadiusFormCard)
@@ -260,17 +260,17 @@ fun LeadingIconTile(
     modifier: Modifier = Modifier,
     isActive: Boolean = false,
     tintColor: Color = if (isActive) {
-        FinancistoTheme.semanticColors.activeBorder
+        CheresTheme.semanticColors.activeBorder
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     },
     bgColor: Color = if (isActive) {
-        FinancistoTheme.semanticColors.primaryTonal
+        CheresTheme.semanticColors.primaryTonal
     } else {
-        FinancistoTheme.semanticColors.iconTileBackground
+        CheresTheme.semanticColors.iconTileBackground
     },
 ) {
-    val dimens = FinancistoTheme.dimens
+    val dimens = CheresTheme.dimens
     val activeProgress by animateFloatAsState(
         targetValue = if (isActive) 1f else 0f,
         label = "iconTileMorph",
@@ -307,8 +307,8 @@ fun AssistNewPill(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     AssistChip(
         onClick = onClick,
         enabled = enabled,
@@ -348,8 +348,8 @@ fun SuggestionOptionRow(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val rowShape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile)
+    val semantic = CheresTheme.semanticColors
+    val rowShape = RoundedCornerShape(CheresTheme.dimens.RadiusTile)
     val bgColor = if (isHighlighted) semantic.topChipBackground else Color.Transparent
 
     Row(
@@ -406,11 +406,11 @@ fun CreateInlineSuggestionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile),
+        shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = semantic.primaryTonal,
             contentColor = semantic.activeBorder,
@@ -455,7 +455,7 @@ fun ClearMiniIconButton(
 @Preview(name = "Form Field Card Surface - Light", showBackground = true)
 @Composable
 private fun FormFieldCardSurfaceLightPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Box(modifier = Modifier.padding(16.dp)) {
             FormFieldCardSurface(isActive = false) {
                 Row(
@@ -484,7 +484,7 @@ private fun FormFieldCardSurfaceLightPreview() {
 @Preview(name = "Form Field Card Surface - Dark Active", showBackground = true)
 @Composable
 private fun FormFieldCardSurfaceDarkActivePreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 FormFieldCardSurface(isActive = true) {
@@ -515,7 +515,7 @@ private fun FormFieldCardSurfaceDarkActivePreview() {
 @Preview(name = "Assist New Pill & Suggestion Row", showBackground = true)
 @Composable
 private fun SharedControlsPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

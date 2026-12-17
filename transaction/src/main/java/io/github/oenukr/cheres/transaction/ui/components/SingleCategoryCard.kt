@@ -51,7 +51,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.CategoryOption
 
@@ -151,7 +151,7 @@ private fun SingleCategoryHeaderRow(
     onClearAction: () -> Unit,
     onEnableSplitClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     val headerClick: () -> Unit = {
         if (isExpanded) {
             headerInput.focusRequester.requestFocus()
@@ -162,7 +162,7 @@ private fun SingleCategoryHeaderRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(FinancistoTheme.dimens.RadiusTile))
+            .clip(RoundedCornerShape(CheresTheme.dimens.RadiusTile))
             .clickable(enabled = enabled, onClick = headerClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -276,7 +276,7 @@ private fun SingleCategoryHeaderActions(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.CallSplit,
                     contentDescription = stringResource(R.string.tx_cd_split_transaction),
-                    tint = FinancistoTheme.semanticColors.activeBorder,
+                    tint = CheresTheme.semanticColors.activeBorder,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -306,7 +306,7 @@ private fun SingleCategoryExpandedPanel(
     onEnableSplitClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     Column(modifier = modifier) {
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = semantic.heroBorder)
         Row(
@@ -369,8 +369,8 @@ private fun CategorySuggestionItemRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val itemShape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile)
+    val semantic = CheresTheme.semanticColors
+    val itemShape = RoundedCornerShape(CheresTheme.dimens.RadiusTile)
     val bgColor = if (isCurrent) semantic.pillSurface else MaterialTheme.colorScheme.surface
     val parent = category.fullPath.substringBeforeLast(" > ", "")
 
@@ -421,8 +421,8 @@ private fun SingleCategoryActionRow(
     onCreateCategoryClick: () -> Unit,
     onEnableSplitClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val buttonShape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile)
+    val semantic = CheresTheme.semanticColors
+    val buttonShape = RoundedCornerShape(CheresTheme.dimens.RadiusTile)
     val padding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledTonalButton(
@@ -506,7 +506,7 @@ private val SampleSingleCategories = listOf(
 @Preview(name = "Single Category Card - Collapsed Light", showBackground = true)
 @Composable
 private fun SingleCategoryCardCollapsedPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 SingleCategoryCard(
@@ -530,7 +530,7 @@ private fun SingleCategoryCardCollapsedPreview() {
 @Preview(name = "Single Category Card - Expanded Dark", showBackground = true)
 @Composable
 private fun SingleCategoryCardExpandedDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 SingleCategoryCard(

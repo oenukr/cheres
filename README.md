@@ -1,6 +1,6 @@
 # Cheres
 
-[![Android CI](https://github.com/oenukr/financisto/actions/workflows/android.yml/badge.svg)](https://github.com/oenukr/financisto/actions/workflows/android.yml)
+[![Android CI](https://github.com/oenukr/cheres/actions/workflows/android.yml/badge.svg)](https://github.com/oenukr/cheres/actions/workflows/android.yml)
 
 ## About
 

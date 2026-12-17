@@ -22,8 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.oenukr.cheres.R
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
-import io.github.oenukr.cheres.ui.web.FinancistoWebView
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
+import io.github.oenukr.cheres.ui.web.CheresWebView
 import io.github.oenukr.cheres.utils.MyPreferences
 import io.github.oenukr.cheres.utils.Utils
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -43,7 +43,7 @@ class AboutActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val uiState by viewModel.uiState
-            FinancistoTheme {
+            CheresTheme {
                 AboutScreen(
                     uiState = uiState,
                     onTabSelected = viewModel::selectTab,
@@ -102,7 +102,7 @@ class AboutActivity : ComponentActivity() {
                         )
                     }
                 }
-                FinancistoWebView(
+                CheresWebView(
                     url = uiState.selectedTab.url,
                     reloadNonce = uiState.reloadNonce,
                     rendererGeneration = uiState.rendererGeneration,

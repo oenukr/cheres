@@ -47,7 +47,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.CoroutineContext
 
-class FinancistoTransactionPreferencesPort(
+class CheresTransactionPreferencesPort(
     private val context: Context,
 ) : TransactionPreferencesPort {
     override fun readFormPreferences(): TransactionFormPreferences {
@@ -110,8 +110,8 @@ private object DraftSessionCodec {
         stateStore: StateStore,
         persistSessionState: (suspend (AiDraftSessionState) -> Unit)?,
     ): Boolean {
-        val legacyPendingRaw = legacyPrefs?.getString(FinancistoDraftSessionStore.KEY_PENDING_DRAFT, null)
-        val legacySavedRaw = legacyPrefs?.getString(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS, null)
+        val legacyPendingRaw = legacyPrefs?.getString(CheresDraftSessionStore.KEY_PENDING_DRAFT, null)
+        val legacySavedRaw = legacyPrefs?.getString(CheresDraftSessionStore.KEY_SAVED_DRAFTS, null)
         if (legacyPrefs == null || (legacyPendingRaw == null && legacySavedRaw == null)) {
             return true
         }
@@ -156,7 +156,7 @@ private object DraftSessionCodec {
                 deduplicatedHistory[entry.draftId] = entry
             }
         val legacyHistory = deduplicatedHistory.values.toList()
-            .takeLast(FinancistoDraftSessionStore.MAX_SAVED_DRAFTS)
+            .takeLast(CheresDraftSessionStore.MAX_SAVED_DRAFTS)
         return if (legacyPending != null || legacyHistory.isNotEmpty()) {
             AiDraftSessionState(
                 pendingDraft = legacyPending,
@@ -238,7 +238,7 @@ private object DraftBookkeepingHelper {
         if (transactionId > 0L) {
             pendingBookkeeping.remove(draftId)
             pendingBookkeeping[draftId] = transactionId
-            while (pendingBookkeeping.size > FinancistoDraftSessionStore.MAX_SAVED_DRAFTS) {
+            while (pendingBookkeeping.size > CheresDraftSessionStore.MAX_SAVED_DRAFTS) {
                 val eldestKey = pendingBookkeeping.entries.firstOrNull()?.key ?: break
                 pendingBookkeeping.remove(eldestKey)
             }
@@ -265,7 +265,7 @@ private object DraftBookkeepingHelper {
         }
         return deduplicated.entries
             .map { (draftId, txId) -> SavedDraftEntry(draftId = draftId, transactionId = txId) }
-            .takeLast(FinancistoDraftSessionStore.MAX_SAVED_DRAFTS)
+            .takeLast(CheresDraftSessionStore.MAX_SAVED_DRAFTS)
     }
 
     suspend fun awaitRestoreSafely(awaitSessionRestore: (suspend () -> Unit)?): Boolean {
@@ -361,7 +361,7 @@ private object DraftBookkeepingHelper {
     }
 }
 
-class FinancistoDraftSessionStore(
+class CheresDraftSessionStore(
     context: Context,
     private val stateStore: StateStore = StateStore(),
     @Suppress("InjectDispatcher")
@@ -535,7 +535,7 @@ class FinancistoDraftSessionStore(
     }
 
     internal companion object {
-        const val PREFS_NAME = "financisto_ai_draft_sessions"
+        const val PREFS_NAME = "cheres_ai_draft_sessions"
         const val KEY_PENDING_DRAFT = "pending_auto_open_draft"
         const val KEY_SAVED_DRAFTS = "saved_draft_history"
         const val MAX_SAVED_DRAFTS = 50
@@ -553,7 +553,7 @@ class FinancistoDraftSessionStore(
     }
 }
 
-class FinancistoExchangeRatePort(
+class CheresExchangeRatePort(
     private val context: Context,
     private val db: DatabaseAdapter,
     @Suppress("InjectDispatcher")
@@ -610,7 +610,7 @@ class FinancistoExchangeRatePort(
     }
 }
 
-class FinancistoReceiptMediaPort(
+class CheresReceiptMediaPort(
     private val context: Context,
     @Suppress("InjectDispatcher")
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,

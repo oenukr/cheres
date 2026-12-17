@@ -34,7 +34,7 @@ import io.github.oenukr.cheres.R
 import java.util.concurrent.atomic.AtomicReference
 
 @Composable
-fun FinancistoWebView(
+fun CheresWebView(
     url: String,
     reloadNonce: Int,
     rendererGeneration: Int,
@@ -56,7 +56,7 @@ fun FinancistoWebView(
         val isRendererCrashed =
             (loadState as? WebPageLoadState.Error)?.reason == WebPageErrorReason.RENDERER_CRASHED
         if (!isRendererCrashed) {
-            FinancistoAndroidWebView(
+            CheresAndroidWebView(
                 url = url,
                 reloadNonce = reloadNonce,
                 rendererGeneration = rendererGeneration,
@@ -87,7 +87,7 @@ fun FinancistoWebView(
 }
 
 @Composable
-private fun FinancistoAndroidWebView(
+private fun CheresAndroidWebView(
     url: String,
     reloadNonce: Int,
     rendererGeneration: Int,
@@ -108,7 +108,7 @@ private fun FinancistoAndroidWebView(
                     onMainFrameError = { _, description -> onPageLoadError(description) },
                     onRenderProcessGone = { onRenderProcessGone() },
                 )
-                FinancistoWebKitConfig.createConfiguredWebView(
+                CheresWebKitConfig.createConfiguredWebView(
                     context = context,
                     callbacks = callbacks,
                 ).apply {
@@ -122,7 +122,7 @@ private fun FinancistoAndroidWebView(
                 if (previous != currentRequest) {
                     val replaceHistory = previous != null && previous.third == rendererGeneration
                     lastRequest.set(currentRequest)
-                    FinancistoWebKitConfig.navigateWebView(
+                    CheresWebKitConfig.navigateWebView(
                         webView = webView,
                         url = url,
                         replaceHistory = replaceHistory,
@@ -130,7 +130,7 @@ private fun FinancistoAndroidWebView(
                 }
             },
             onRelease = { webView ->
-                FinancistoWebKitConfig.destroyWebViewSafely(webView)
+                CheresWebKitConfig.destroyWebViewSafely(webView)
             },
         )
     }

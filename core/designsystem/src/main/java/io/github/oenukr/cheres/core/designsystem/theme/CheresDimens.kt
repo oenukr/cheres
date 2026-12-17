@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Immutable
-object FinancistoDimens {
+object CheresDimens {
     val RadiusHeroCard: Dp = 24.dp
     val RadiusFormCard: Dp = 22.dp
     val RadiusPill: Dp = 16.dp

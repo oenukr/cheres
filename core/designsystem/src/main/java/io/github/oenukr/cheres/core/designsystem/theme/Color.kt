@@ -59,7 +59,7 @@ private val DarkOutlineVariant = Color(0xFF49454F)
 private val DarkInverseSurface = Color(0xFFE6E0E9)
 private val DarkInverseOnSurface = Color(0xFF322F35)
 
-val FinancistoLightColorScheme = lightColorScheme(
+val CheresLightColorScheme = lightColorScheme(
     primary = LightPrimary,
     onPrimary = Color.White,
     primaryContainer = LightPrimaryContainer,
@@ -95,7 +95,7 @@ val FinancistoLightColorScheme = lightColorScheme(
     scrim = Color.Black,
 )
 
-val FinancistoDarkColorScheme = darkColorScheme(
+val CheresDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = DarkOnPrimary,
     primaryContainer = DarkPrimaryContainer,

@@ -46,7 +46,7 @@ class ComposeTransactionActivity : ComponentActivity() {
 
     private val db: DatabaseAdapter by inject()
     private val receiptMediaPort: ReceiptMediaPort by inject()
-    private val draftSessionStore: FinancistoDraftSessionStore by inject()
+    private val draftSessionStore: CheresDraftSessionStore by inject()
     private val ioDispatcher: CoroutineDispatcher by inject()
 
     private val launchArgs: TransactionLaunchArgs by lazy { TransactionEntryRouter.resolveLaunchArgs(intent) }

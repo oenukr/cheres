@@ -37,7 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.domain.CalculatorExpressionEvaluator
 import io.github.oenukr.cheres.transaction.mvi.CalculatorTarget
@@ -108,7 +108,7 @@ fun CalculatorBottomSheet(
             .collect { errorMsg = null }
     }
 
-    FinancistoModalBottomSheet(
+    CheresModalBottomSheet(
         onDismissRequest = onDismiss,
         skipPartiallyExpanded = true,
         modifier = modifier,
@@ -251,7 +251,7 @@ private fun CalculatorKeyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     val isAction = key in CalcOperatorKeys
     val keyBgColor = when {
         key == "=" -> MaterialTheme.colorScheme.primary
@@ -267,7 +267,7 @@ private fun CalculatorKeyButton(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile),
+        shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile),
         color = keyBgColor,
         modifier = if (accessibleLabel != null) {
             modifier.semantics { contentDescription = accessibleLabel }
@@ -343,7 +343,7 @@ private fun formatCalculatorResult(value: Double): String {
 @Preview(name = "Calculator Bottom Sheet - Light", showBackground = true)
 @Composable
 private fun CalculatorBottomSheetPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -363,7 +363,7 @@ private fun CalculatorBottomSheetPreview() {
 @Preview(name = "Calculator Bottom Sheet - Dark", showBackground = true)
 @Composable
 private fun CalculatorBottomSheetDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

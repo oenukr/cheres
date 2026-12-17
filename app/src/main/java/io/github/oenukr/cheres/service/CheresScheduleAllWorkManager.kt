@@ -19,7 +19,7 @@ import io.github.oenukr.cheres.filter.WhereFilter
 import io.github.oenukr.cheres.model.TransactionStatus
 import io.github.oenukr.cheres.utils.NotificationChannels
 
-class FinancistoScheduleAllWorkManager(
+class CheresScheduleAllWorkManager(
     context: Context,
     workerParams: WorkerParameters,
 ) : Worker(context, workerParams), NotificationPresentation {

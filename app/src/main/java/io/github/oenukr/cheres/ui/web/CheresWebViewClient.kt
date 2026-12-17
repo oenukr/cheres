@@ -15,7 +15,7 @@ import androidx.webkit.WebViewRenderProcess
 import androidx.webkit.WebViewRenderProcessClient
 import timber.log.Timber
 
-class FinancistoWebViewClient(
+class CheresWebViewClient(
     private val assetLoader: WebViewAssetLoader,
     private val onExternalUri: (Uri) -> Unit,
     private val callbacks: WebViewCallbacks = WebViewCallbacks(),
@@ -31,7 +31,7 @@ class FinancistoWebViewClient(
         request: WebResourceRequest,
     ): Boolean {
         val uri = request.url
-        return if (FinancistoWebKitConfig.isInAppUri(uri)) {
+        return if (CheresWebKitConfig.isInAppUri(uri)) {
             false
         } else {
             onExternalUri(uri)
@@ -111,7 +111,7 @@ class FinancistoWebViewClient(
     ): Boolean {
         val didCrash = detail.didCrash()
         Timber.e("WebView render process gone (didCrash=%b, url=%s)", didCrash, view.url)
-        FinancistoWebKitConfig.destroyWebViewSafely(view)
+        CheresWebKitConfig.destroyWebViewSafely(view)
         callbacks.onRenderProcessGone(didCrash)
         return true
     }
@@ -128,7 +128,7 @@ data class WebViewCallbacks(
     val onRenderProcessGone: (didCrash: Boolean) -> Unit = {},
 )
 
-class FinancistoRenderProcessClient : WebViewRenderProcessClient() {
+class CheresRenderProcessClient : WebViewRenderProcessClient() {
 
     override fun onRenderProcessUnresponsive(
         view: WebView,

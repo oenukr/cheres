@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.AccountOption
 import io.github.oenukr.cheres.transaction.model.CategoryOption
@@ -83,7 +83,7 @@ fun TransactionScreen(
 ) {
     val (splitEditorDraft, onSplitEditorDraftChanged) = rememberSplitEditorDraftState(uiState)
 
-    FinancistoTheme {
+    CheresTheme {
         when (uiState) {
             is TransactionUiState.Loading,
             is TransactionUiState.LegacyRedirecting,
@@ -243,7 +243,7 @@ private fun TransactionFormScrollBody(
 ) {
     val form = state.form
     val isEditable = !state.isSaving
-    val dimens = FinancistoTheme.dimens
+    val dimens = CheresTheme.dimens
     val heroModel = buildHeroAmountModel(state)
 
     Column(
@@ -581,7 +581,7 @@ private val PreviewReadyState = TransactionUiState.Ready(
 @Preview(name = "Transaction Screen - Light", showBackground = true)
 @Composable
 private fun TransactionScreenLightPreview() {
-    FinancistoTheme(darkTheme = false) {
+    CheresTheme(darkTheme = false) {
         ReadyTransactionContent(
             state = PreviewReadyState,
             resolveReceiptPath = { null },
@@ -593,7 +593,7 @@ private fun TransactionScreenLightPreview() {
 @Preview(name = "Transaction Screen - Dark", showBackground = true)
 @Composable
 private fun TransactionScreenDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         ReadyTransactionContent(
             state = PreviewReadyState,
             resolveReceiptPath = { null },

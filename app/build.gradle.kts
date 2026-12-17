@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.financisto.detekt)
+    alias(libs.plugins.cheres.detekt)
     alias(libs.plugins.kover)
     alias(libs.plugins.ksp)
 }

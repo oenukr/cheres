@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package io.github.oenukr.cheres.service;
 
-import static io.github.oenukr.cheres.service.FinancistoSmsWorkManager.ACTION_NEW_TRANSACTION_SMS;
+import static io.github.oenukr.cheres.service.CheresSmsWorkManager.ACTION_NEW_TRANSACTION_SMS;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -64,10 +64,10 @@ public class SmsReceiver extends BroadcastReceiver {
                         .putString(SMS_TRANSACTION_BODY, fullSmsBody)
                         .build();
 
-                WorkRequest workRequest = new OneTimeWorkRequest.Builder(FinancistoSmsWorkManager.class)
+                WorkRequest workRequest = new OneTimeWorkRequest.Builder(CheresSmsWorkManager.class)
                         .setInputData(inputData)
                         .build();
-                FinancistoSmsWorkManager.enqueueWork(context, workRequest);
+                CheresSmsWorkManager.enqueueWork(context, workRequest);
             }
                 // Display SMS message
                 //                Toast.makeText(context, String.format("%s:%s", addr, body), Toast.LENGTH_SHORT).show();

@@ -41,7 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.domain.CurrencyConversionCalculator
 
@@ -58,8 +58,8 @@ fun ExchangeRateCard(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     val bringIntoViewState = rememberImeBringIntoViewState()
 
     Surface(
@@ -180,8 +180,8 @@ private fun RateInputBox(
     onSyncRateClick: () -> Unit,
     onOpenRateCalculator: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     val boxShape = RoundedCornerShape(dimens.RadiusTile)
 
     Row(
@@ -241,7 +241,7 @@ private fun RateInputActionButtons(
     onOpenRateCalculator: () -> Unit,
 ) {
     val iconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(
-        containerColor = FinancistoTheme.semanticColors.pillSurface,
+        containerColor = CheresTheme.semanticColors.pillSurface,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -275,7 +275,7 @@ private fun RateInputActionButtons(
 @Preview(name = "Exchange Rate Card - Light", showBackground = true)
 @Composable
 private fun ExchangeRateCardPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 ExchangeRateCard(
@@ -296,7 +296,7 @@ private fun ExchangeRateCardPreview() {
 @Preview(name = "Exchange Rate Card - Dark Fetching", showBackground = true)
 @Composable
 private fun ExchangeRateCardFetchingDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 ExchangeRateCard(
