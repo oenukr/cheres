@@ -25,7 +25,7 @@ open class PackageReplaceReceiver : BroadcastReceiver() {
 
         if (PACKAGE_REPLACED == action) {
             logger.d("Received $dataString")
-            if ("package:ru.orangesoftware.financisto" == dataString) {
+            if ("package:${context.packageName}" == dataString) {
                 logger.d("Re-scheduling all transactions")
                 requestScheduleAll(context)
                 requestScheduleAutoBackup(context)

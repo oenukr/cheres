@@ -159,7 +159,7 @@ class MenuListActivityTest : AbstractDbTest() {
             val shadowPendingIntent = shadowOf(operation)
             val savedIntent = shadowPendingIntent.savedIntent
             shadowPendingIntent.requestCode == -100 &&
-                savedIntent.action == "ru.orangesoftware.financisto.SCHEDULED_BACKUP" &&
+                savedIntent.action == ScheduledAlarmReceiver.ACTION_SCHEDULED_BACKUP &&
                 savedIntent.component?.className == ScheduledAlarmReceiver::class.java.name
         }
         assertNotNull(

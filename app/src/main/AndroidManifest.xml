@@ -61,7 +61,7 @@
             android:label="@string/widget_2x1">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name=".UPDATE_WIDGET" />
+                <action android:name="${applicationId}.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -74,7 +74,7 @@
             android:label="@string/widget_3x1">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name=".UPDATE_WIDGET" />
+                <action android:name="${applicationId}.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -87,7 +87,7 @@
             android:label="@string/widget_4x1">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name=".UPDATE_WIDGET" />
+                <action android:name="${applicationId}.UPDATE_WIDGET" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -98,8 +98,8 @@
             android:name=".activity.ScheduledAlarmReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name=".SCHEDULED_ALARM" />
-                <action android:name=".SCHEDULED_BACKUP" />
+                <action android:name="${applicationId}.SCHEDULED_ALARM" />
+                <action android:name="${applicationId}.SCHEDULED_BACKUP" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
@@ -110,7 +110,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.PACKAGE_REPLACED" />
                 <data
-                    android:path="ru.orangesoftware.financisto"
+                    android:path="${applicationId}"
                     android:scheme="package" />
             </intent-filter>
         </receiver>

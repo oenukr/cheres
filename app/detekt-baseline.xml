@@ -110,7 +110,6 @@
     <ID>TopLevelPropertyNaming:PackageReplaceReceiver.kt:private const val PACKAGE_REPLACED = "android.intent.action.PACKAGE_REPLACED"</ID>
     <ID>TopLevelPropertyNaming:PinProtection.kt:private const val MIN_DELTA_TIME_MS: Long = 3000</ID>
     <ID>TopLevelPropertyNaming:ScheduledAlarmReceiver.kt:private const val BOOT_COMPLETED = "android.intent.action.BOOT_COMPLETED"</ID>
-    <ID>TopLevelPropertyNaming:ScheduledAlarmReceiver.kt:private const val SCHEDULED_BACKUP = "ru.orangesoftware.financisto.SCHEDULED_BACKUP"</ID>
     <ID>TopLevelPropertyNaming:TimePreference.kt:private const val DEFAULT_VALUE: Int = 600</ID>
     <ID>VariableNaming:TimberLogger.kt:TimberTree$private val CALL_STACK_INDEX = 8</ID>
   </CurrentIssues>

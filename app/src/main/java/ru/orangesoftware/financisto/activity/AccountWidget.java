@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import ru.orangesoftware.financisto.BuildConfig;
 import ru.orangesoftware.financisto.R;
 import ru.orangesoftware.financisto.app.DependenciesHolder;
 import ru.orangesoftware.financisto.db.DatabaseAdapter;
@@ -34,10 +35,10 @@ import ru.orangesoftware.financisto.utils.Utils;
 
 public class AccountWidget extends AppWidgetProvider {
 
-    private static final Uri CONTENT_URI = Uri.parse("content://ru.orangesoftware.financisto/accountwidget");
+    private static final Uri CONTENT_URI = Uri.parse("content://" + BuildConfig.APPLICATION_ID + "/accountwidget");
 
-    private static final String WIDGET_UPDATE_ACTION = "ru.orangesoftware.financisto.UPDATE_WIDGET";
-    private static final String PREFS_NAME = "ru.orangesoftware.financisto.activity.AccountWidget";
+    private static final String WIDGET_UPDATE_ACTION = BuildConfig.APPLICATION_ID + ".UPDATE_WIDGET";
+    private static final String PREFS_NAME = AccountWidget.class.getName();
     private static final String PREF_PREFIX_KEY = "prefix_";
 
     public static final String WIDGET_ID = "widgetId";
