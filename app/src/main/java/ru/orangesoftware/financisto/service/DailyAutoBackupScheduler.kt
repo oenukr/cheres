@@ -42,7 +42,7 @@ class DailyAutoBackupScheduler(
     }
 
     private fun createPendingIntent(context: Context): PendingIntent {
-        val intent: Intent = Intent("ru.orangesoftware.financisto.SCHEDULED_BACKUP")
+        val intent = Intent(ScheduledAlarmReceiver.ACTION_SCHEDULED_BACKUP)
         intent.setClass(context, ScheduledAlarmReceiver::class.java)
         return PendingIntent.getBroadcast(
             context,

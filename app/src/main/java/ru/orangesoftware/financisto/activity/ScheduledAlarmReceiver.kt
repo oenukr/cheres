@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.work.Data
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import ru.orangesoftware.financisto.BuildConfig
 import ru.orangesoftware.financisto.app.DependenciesHolder
 import ru.orangesoftware.financisto.service.FinancistoAutoBackupWorkManager
 import ru.orangesoftware.financisto.service.FinancistoScheduleOneWorkManager
@@ -14,7 +15,6 @@ import ru.orangesoftware.financisto.utils.Logger
 import ru.orangesoftware.financisto.utils.MyPreferences
 
 private const val BOOT_COMPLETED = "android.intent.action.BOOT_COMPLETED"
-private const val SCHEDULED_BACKUP = "ru.orangesoftware.financisto.SCHEDULED_BACKUP"
 
 private const val TAG = "ScheduledAlarmReceiver"
 
@@ -31,7 +31,7 @@ class ScheduledAlarmReceiver : PackageReplaceReceiver() {
                 requestScheduleAll(context)
                 requestScheduleAutoBackup(context)
             }
-            SCHEDULED_BACKUP -> {
+            ACTION_SCHEDULED_BACKUP -> {
                 if (MyPreferences.isAutoBackupEnabled(context)) {
                     requestAutoBackup(context)
                 }
@@ -59,4 +59,9 @@ class ScheduledAlarmReceiver : PackageReplaceReceiver() {
 
     private fun requestAutoBackup(context: Context) = WorkManager.getInstance(context)
         .enqueue(OneTimeWorkRequestBuilder<FinancistoAutoBackupWorkManager>().build())
+
+    companion object {
+        const val ACTION_SCHEDULED_ALARM: String = "${BuildConfig.APPLICATION_ID}.SCHEDULED_ALARM"
+        const val ACTION_SCHEDULED_BACKUP: String = "${BuildConfig.APPLICATION_ID}.SCHEDULED_BACKUP"
+    }
 }

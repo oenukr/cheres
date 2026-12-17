@@ -81,7 +81,7 @@ class IntentSecurityHardeningTest : AbstractDbTest() {
             id = txId
             nextDateTime = Date(now + 60_000L)
         }
-        val legacyIntent = Intent("ru.orangesoftware.financisto.SCHEDULED_ALARM").apply {
+        val legacyIntent = Intent(ScheduledAlarmReceiver.ACTION_SCHEDULED_ALARM).apply {
             setClass(context, ScheduledAlarmReceiver::class.java)
             putExtra(RecurrenceScheduler.SCHEDULED_TRANSACTION_ID, txId)
         }

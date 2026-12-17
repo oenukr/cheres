@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkRequest
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import ru.orangesoftware.financisto.BuildConfig
 import ru.orangesoftware.financisto.R
 import ru.orangesoftware.financisto.activity.AccountWidget
 import ru.orangesoftware.financisto.app.DependenciesHolder
@@ -79,7 +80,7 @@ class FinancistoSmsWorkManager(
     )?.notify(id, notification)
 
     companion object {
-        const val ACTION_NEW_TRANSACTION_SMS: String = "ru.orangesoftware.financisto.NEW_TRANSACTON_SMS"
+        const val ACTION_NEW_TRANSACTION_SMS: String = "${BuildConfig.APPLICATION_ID}.NEW_TRANSACTON_SMS"
 
         @JvmStatic
         fun enqueueWork(context: Context, workRequest: WorkRequest) {

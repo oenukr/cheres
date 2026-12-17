@@ -237,7 +237,7 @@ public class RecurrenceScheduler {
     }
 
     private Intent createScheduledAlarmIntent(Context context, long transactionId) {
-        Intent intent = new Intent("ru.orangesoftware.financisto.SCHEDULED_ALARM");
+        Intent intent = new Intent(ScheduledAlarmReceiver.ACTION_SCHEDULED_ALARM);
         intent.setClass(context, ScheduledAlarmReceiver.class);
         intent.putExtra(SCHEDULED_TRANSACTION_ID, transactionId);
         return intent;
