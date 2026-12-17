@@ -260,7 +260,7 @@ class CheresWebKitConfigTest {
     fun openExternalUriAllowsOnlyHttpHttpsAndMailtoWithBrowsableCategory() {
         val app: Application = RuntimeEnvironment.getApplication()
         val allowedUris = listOf(
-            "https://github.com/oenukr/financisto".toUri(),
+            "https://github.com/oenukr/cheres".toUri(),
             "http://billybarker.net/".toUri(),
             "mailto:support@financisto.com".toUri(),
         )
