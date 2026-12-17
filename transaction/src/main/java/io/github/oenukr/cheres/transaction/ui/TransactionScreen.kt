@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -512,7 +513,7 @@ private fun TransactionSecondaryDetailsSection(
     if (state.prefs.isShowTakePicture || attachedFileName != null) {
         val currentResolve by rememberUpdatedState(resolveReceiptPath)
         val resolvedFilePath = attachedFileName?.let { file ->
-            produceState<String?>(initialValue = null, file) { value = currentResolve(file) }.value
+            key(file) { produceState<String?>(initialValue = null, file) { value = currentResolve(file) }.value }
         }
         ReceiptAttachmentCard(
             attachedFileName = attachedFileName,
