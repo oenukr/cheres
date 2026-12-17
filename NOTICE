@@ -1,0 +1,24 @@
+Cheres - Personal Finance Tracker for Android
+=============================================
+
+This software is licensed under the GNU General Public License v2.0 only
+(SPDX-License-Identifier: GPL-2.0-only). See LICENSE for the full license text.
+
+Fork & Modification Notice (GPL-2.0 Section 2(a))
+-------------------------------------------------
+Cheres is a modified distribution forked from Financisto (version 1.8.3) and
+modernized for current Android platforms, including migration of screens to
+Jetpack Compose, Koin dependency injection, AppFunctions integration, and
+rebranding to Cheres.
+
+Upstream & Third-Party Attributions
+-----------------------------------
+- Financisto (original codebase and database schema):
+  Copyright (c) 2010-2011 Denis Solonenko and Financisto contributors
+  (see app/src/main/assets/about.htm and file headers).
+
+- GreenDroid QuickAction widgets (app/src/main/java/greendroid/widget/):
+  Copyright (C) 2010 Cyril Mottier (https://www.cyrilmottier.com)
+
+- Bundled legacy in-app icons:
+  WPZOOM, billybarker.net, and Androidicons.

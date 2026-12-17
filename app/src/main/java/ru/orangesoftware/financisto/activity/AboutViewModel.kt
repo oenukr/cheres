@@ -29,7 +29,7 @@ enum class AboutTab(
     val url: String,
 ) {
     WHATS_NEW(R.string.whats_new, FinancistoWebKitConfig.assetUrl("whatsnew.htm")),
-    PRIVACY_POLICY(R.string.privacy_policy, "https://financisto.com/privacy.html"),
+    PRIVACY_POLICY(R.string.privacy_policy, FinancistoWebKitConfig.assetUrl("privacy.htm")),
     LICENSE(R.string.license, FinancistoWebKitConfig.assetUrl("gpl-2.0-standalone.htm")),
     ABOUT(R.string.about, FinancistoWebKitConfig.assetUrl("about.htm")),
 }

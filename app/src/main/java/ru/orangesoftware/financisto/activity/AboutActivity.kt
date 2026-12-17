@@ -72,7 +72,7 @@ class AboutActivity : ComponentActivity() {
         Scaffold(
             modifier = modifier,
             topBar = {
-                TopAppBar(title = { Text("Financisto (${uiState.appVersion})") })
+                TopAppBar(title = { Text("${stringResource(R.string.app_name)} (${uiState.appVersion})") })
             },
         ) { paddingValues ->
             Column(

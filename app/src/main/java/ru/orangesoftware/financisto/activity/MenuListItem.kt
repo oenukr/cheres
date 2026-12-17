@@ -8,7 +8,6 @@ import android.app.ProgressDialog
 import android.content.Intent
 import android.net.Uri
 import android.widget.ListAdapter
-import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -193,19 +192,6 @@ enum class MenuListItem(
     MENU_INTEGRITY_FIX(R.string.integrity_fix, R.string.integrity_fix_summary, R.drawable.actionbar_flash) {
         override fun call(activity: Activity) {
             doIntegrityFix(activity)
-        }
-    },
-    MENU_DONATE(R.string.donate, R.string.donate_summary, R.drawable.actionbar_donate) {
-        override fun call(activity: Activity) {
-            try {
-                val browserIntent = Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("market://search?q=pname:ru.orangesoftware.financisto.support"),
-                )
-                activity.startActivity(browserIntent)
-            } catch (ex: Exception) {
-                Toast.makeText(activity, R.string.donate_error, Toast.LENGTH_LONG).show()
-            }
         }
     },
     MENU_ABOUT(R.string.about, R.string.about_summary, R.drawable.ic_action_info) {
