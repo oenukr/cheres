@@ -2,7 +2,6 @@
 package io.github.oenukr.cheres.transaction.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +51,7 @@ private const val ConduitLineAlpha = 0.5f
 private const val ConduitStrokeWidthPx = 3f
 private const val DashOnPx = 8f
 private const val DashOffPx = 8f
+private val ConduitDashEffect = PathEffect.dashPathEffect(floatArrayOf(DashOnPx, DashOffPx), 0f)
 
 @Composable
 fun SingleAccountAndCurrencyPills(
@@ -337,26 +337,22 @@ private fun SwapConduitRow(
 ) {
     val semantic = CheresTheme.semanticColors
     val dimens = CheresTheme.dimens
+    val lineColor = MaterialTheme.colorScheme.outline.copy(alpha = ConduitLineAlpha)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .height(48.dp)
+            .drawBehind {
+                drawLine(
+                    color = lineColor,
+                    start = Offset(size.width / 2f, 0f),
+                    end = Offset(size.width / 2f, size.height),
+                    strokeWidth = ConduitStrokeWidthPx,
+                    pathEffect = ConduitDashEffect,
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
-        val lineColor = MaterialTheme.colorScheme.outline.copy(alpha = ConduitLineAlpha)
-        Canvas(
-            modifier = Modifier
-                .width(2.dp)
-                .height(48.dp),
-        ) {
-            drawLine(
-                color = lineColor,
-                start = Offset(size.width / 2f, 0f),
-                end = Offset(size.width / 2f, size.height),
-                strokeWidth = ConduitStrokeWidthPx,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashOnPx, DashOffPx), 0f),
-            )
-        }
         Surface(
             onClick = onSwapClick,
             enabled = enabled,

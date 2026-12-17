@@ -28,7 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -76,8 +76,7 @@ fun TransactionTopBar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { configuration.locales[0] ?: Locale.getDefault() }
+    val locale = LocalLocale.current.platformLocale
     val timeZone = remember { TimeZone.currentSystemDefault() }
     val dateParts = remember(dateTimeMillis, locale, timeZone) {
         formatDateParts(dateTimeMillis, locale, timeZone)
@@ -138,7 +137,7 @@ private fun TopBarOverflowMenu(
     onOpenLegacyClick: (() -> Unit)?,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    LaunchedEffect(enabled) {
+    SideEffect(enabled) {
         if (!enabled) menuExpanded = false
     }
     Box {

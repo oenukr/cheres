@@ -80,9 +80,10 @@ fun TransactionDatePickerDialog(
             }
         },
     ) {
-        Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            DatePicker(state = datePickerState)
-        }
+        DatePicker(
+            state = datePickerState,
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+        )
     }
 }
 

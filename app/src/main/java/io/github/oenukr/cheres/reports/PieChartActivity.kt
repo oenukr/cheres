@@ -16,8 +16,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -83,8 +84,8 @@ class PieChartActivity : ComponentActivity() {
                 is PieChartUiState.Error -> state.title
             }
 
-            LaunchedEffect(title) {
-                if (title.isNotEmpty()) {
+            if (title.isNotEmpty()) {
+                SideEffect(title) {
                     setTitle(title)
                 }
             }
@@ -139,6 +140,13 @@ class PieChartActivity : ComponentActivity() {
     @OptIn(ExperimentalKoalaPlotApi::class)
     @Composable
     private fun PieChartSuccess(chartData: List<ChartData>) {
+        val values = remember(chartData) { chartData.map { abs(it.data.toFloat()) } }
+        val labelPositionProvider = remember {
+            CircularLabelPositionProvider(
+                labelSpacing = 1.0F,
+                labelPlacement = PieLabelPlacement.External,
+            )
+        }
         ChartLayout(
             modifier = Modifier.fillMaxSize(),
             legend = {
@@ -162,11 +170,8 @@ class PieChartActivity : ComponentActivity() {
             legendLocation = LegendLocation.BOTTOM,
         ) {
             PieChart(
-                values = chartData.map { abs(it.data.toFloat()) },
-                labelPositionProvider = CircularLabelPositionProvider(
-                    labelSpacing = 1.0F,
-                    labelPlacement = PieLabelPlacement.External,
-                ),
+                values = values,
+                labelPositionProvider = labelPositionProvider,
             )
         }
     }

@@ -44,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +63,7 @@ import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.db.DatabaseHelper.ReportColumns
 import io.github.oenukr.cheres.filter.Criteria
 import io.github.oenukr.cheres.filter.WhereFilter
+import io.github.oenukr.cheres.graph.GraphColors
 import io.github.oenukr.cheres.graph.GraphComposable
 import io.github.oenukr.cheres.graph.GraphUnit
 import io.github.oenukr.cheres.model.Total
@@ -127,13 +130,14 @@ class ReportActivity : ComponentActivity(), RefreshSupportedActivity {
         val currentReport = uiState.currentReport
         val incomeExpense = uiState.incomeExpense
 
-        LaunchedEffect(uiState.errorMessage) {
-            uiState.errorMessage?.let { message ->
-                snackbarHostState.showSnackbar(message)
+        val errorMessage = uiState.errorMessage
+        if (errorMessage != null) {
+            LaunchedEffect(errorMessage) {
+                snackbarHostState.showSnackbar(errorMessage)
             }
         }
 
-        val titleText = remember(currentFilter) {
+        val titleText = remember(currentFilter, context) {
             val criteria: Criteria? = currentFilter.get(ReportColumns.DATETIME)
             if (criteria != null) {
                 DateUtils.formatDateRange(
@@ -190,20 +194,24 @@ class ReportActivity : ComponentActivity(), RefreshSupportedActivity {
         innerPadding: PaddingValues,
     ) {
         val context = LocalContext.current
+        val density = LocalDensity.current
+        val containerWidthPx = LocalWindowInfo.current.containerSize.width
+        val graphColors = GraphColors(
+            name = colorResource(R.color.colorPrimary),
+            positive = colorResource(R.color.positive_amount),
+            negative = colorResource(R.color.negative_amount),
+            zero = colorResource(android.R.color.secondary_text_dark),
+        )
         val (maxAmount, maxAmountWidth) = remember(graphUnits) {
             val rect = Rect()
             var maxAmt = 0L
             var maxAmtWidth = 0L
-            val primaryColor = ContextCompat.getColor(context, R.color.colorPrimary)
             graphUnits.forEach { unit ->
-                unit.style.namePaint.color = primaryColor
                 unit.forEach { amount ->
                     val amountText = amount.getAmountText()
                     unit.style.amountPaint.getTextBounds(amountText, 0, amountText.length, rect)
-                    amount.amountTextWidth = rect.width()
-                    amount.amountTextHeight = rect.height()
                     maxAmt = maxAmt.coerceAtLeast(abs(amount.amount))
-                    maxAmtWidth = maxAmtWidth.coerceAtLeast(amount.amountTextWidth.toLong())
+                    maxAmtWidth = maxAmtWidth.coerceAtLeast(rect.width().toLong())
                 }
             }
             maxAmt to maxAmtWidth
@@ -215,16 +223,23 @@ class ReportActivity : ComponentActivity(), RefreshSupportedActivity {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (isLoading) {
-                item { CircularProgressIndicator() }
+                item(key = "loading", contentType = "loading") { CircularProgressIndicator() }
             } else {
-                items(graphUnits) { item ->
+                items(
+                    items = graphUnits,
+                    key = { it.id },
+                    contentType = { "graph_unit" },
+                ) { item ->
                     GraphComposable(
-                        modifier = Modifier
-                            .fillParentMaxWidth()
-                            .padding(5.dp, 10.dp, 5.dp, 5.dp),
                         unit = item,
                         maxAmount = maxAmount,
                         maxAmountWidth = maxAmountWidth,
+                        density = density,
+                        containerWidthPx = containerWidthPx,
+                        colors = graphColors,
+                        modifier = Modifier
+                            .fillParentMaxWidth()
+                            .padding(5.dp, 10.dp, 5.dp, 5.dp),
                         onItemClick = { id ->
                             reportsViewModel.createRowClickIntent(id, context)?.let(context::startActivity)
                         },
@@ -320,7 +335,7 @@ class ReportActivity : ComponentActivity(), RefreshSupportedActivity {
         total: Total,
         modifier: Modifier = Modifier,
     ) {
-        val colorForAmount: @Composable (Long) -> Int = { amount ->
+        val colorForAmount: (Long) -> Int = { amount ->
             when {
                 amount == 0L -> R.color.holo_gray_bright
                 amount > 0 -> R.color.positive_amount

@@ -35,7 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -283,7 +283,7 @@ private fun SplitRebalanceMenu(
     callbacks: SplitCategoryCallbacks,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    LaunchedEffect(enabled) { if (!enabled) menuExpanded = false }
+    SideEffect(enabled) { if (!enabled) menuExpanded = false }
     val runAction: (() -> Unit) -> Unit = { action ->
         menuExpanded = false
         action()

@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,6 @@ import io.github.oenukr.cheres.transaction.model.CategoryOption
 import io.github.oenukr.cheres.transaction.model.EditableSplit
 import io.github.oenukr.cheres.transaction.model.ProjectOption
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 
 private class SplitSyncBaseline(
     var amountMinor: Long,
@@ -326,7 +326,7 @@ private fun SyncSplitEditorFieldsEffect(
     val latestOnAmountTextEdited by rememberUpdatedState(onAmountTextEdited)
     val latestOnPublishDraft by rememberUpdatedState(onPublishDraft)
 
-    LaunchedEffect(split.localId, split.amountMinor, currencyDecimals, forceSyncAmount) {
+    SideEffect(split.localId, split.amountMinor, currencyDecimals, forceSyncAmount) {
         val changed = forceSyncAmount ||
             split.amountMinor != baseline.amountMinor ||
             currencyDecimals != baseline.currencyDecimals
@@ -340,7 +340,7 @@ private fun SyncSplitEditorFieldsEffect(
             latestOnPublishDraft()
         }
     }
-    LaunchedEffect(split.localId, split.note) {
+    SideEffect(split.localId, split.note) {
         if (split.note != baseline.note) {
             if (noteState.text.toString() != split.note) {
                 noteState.setTextAndPlaceCursorAtEnd(split.note)
@@ -349,7 +349,7 @@ private fun SyncSplitEditorFieldsEffect(
             latestOnPublishDraft()
         }
     }
-    LaunchedEffect(split.localId, split.isIncome, split.categoryId, forceSyncIsIncome) {
+    SideEffect(split.localId, split.isIncome, split.categoryId, forceSyncIsIncome) {
         val changed = forceSyncIsIncome ||
             split.isIncome != baseline.isIncome ||
             split.categoryId != baseline.categoryId
@@ -361,15 +361,16 @@ private fun SyncSplitEditorFieldsEffect(
         }
     }
     LaunchedEffect(amountState, noteState) {
+        var previousAmount: String? = null
         snapshotFlow { amountState.text.toString() to noteState.text.toString() }
             .distinctUntilChanged()
-            .collect { latestOnPublishDraft() }
-    }
-    LaunchedEffect(amountState) {
-        snapshotFlow { amountState.text.toString() }
-            .distinctUntilChanged()
-            .drop(1)
-            .collect { latestOnAmountTextEdited() }
+            .collect { (amount, _) ->
+                if (previousAmount != null && amount != previousAmount) {
+                    latestOnAmountTextEdited()
+                }
+                previousAmount = amount
+                latestOnPublishDraft()
+            }
     }
     DisposableEffect(split.localId) {
         onDispose { latestOnPublishDraft() }

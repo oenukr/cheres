@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.oenukr.cheres.core.designsystem.theme.CheresSemanticColors
 import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.CategoryOption
@@ -87,9 +89,14 @@ fun CategoryBrowserSheetContent(
     }
     val runDismissingIme = rememberImeDismissRunner()
     val selectAndDismissIme: (Long) -> Unit = { id -> runDismissingIme { onSelect(id) } }
-    val queryText = queryState.text.toString()
     val uncategorizedLabel = stringResource(R.string.tx_placeholder_uncategorized)
-    val showUncategorized = queryText.isBlank() || uncategorizedLabel.contains(queryText.trim(), ignoreCase = true)
+    val isQueryBlank by remember(queryState) { computedStateOf { queryState.text.isBlank() } }
+    val showUncategorized by remember(queryState, uncategorizedLabel) {
+        computedStateOf {
+            val text = queryState.text
+            text.isBlank() || uncategorizedLabel.contains(text.trim(), ignoreCase = true)
+        }
+    }
 
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         CategoryBrowserHeaderRow(onCreateCategory = onCreateCategory)
@@ -98,7 +105,9 @@ fun CategoryBrowserSheetContent(
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onKeyboardAction = {
-                resolveQuickSelectCategoryId(queryText, filtered)?.let(selectAndDismissIme) ?: runDismissingIme {}
+                resolveQuickSelectCategoryId(queryState.text.toString(), filtered)
+                    ?.let(selectAndDismissIme)
+                    ?: runDismissingIme {}
             },
             placeholder = { Text(stringResource(R.string.tx_placeholder_search_categories)) },
             modifier = Modifier.fillMaxWidth(),
@@ -108,7 +117,7 @@ fun CategoryBrowserSheetContent(
             filtered = filtered,
             selectedCategoryId = selectedCategoryId,
             showUncategorized = showUncategorized,
-            isQueryBlank = queryText.isBlank(),
+            isQueryBlank = isQueryBlank,
             uncategorizedLabel = uncategorizedLabel,
             onSelect = selectAndDismissIme,
             modifier = Modifier.weight(1f, fill = false),
@@ -127,29 +136,32 @@ private fun CategoryBrowserResultsList(
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val semantic = CheresTheme.semanticColors
     LazyColumn(modifier = modifier) {
         if (showUncategorized) {
-            item(key = TransactionIds.NO_CATEGORY_ID) {
+            item(key = TransactionIds.NO_CATEGORY_ID, contentType = "category_row") {
                 CategoryRowItem(
                     title = uncategorizedLabel,
                     path = "",
                     indentLevel = 0,
                     selected = selectedCategoryId == TransactionIds.NO_CATEGORY_ID,
+                    semantic = semantic,
                     onClick = { onSelect(TransactionIds.NO_CATEGORY_ID) },
                 )
             }
         }
-        items(filtered, key = { it.id }) { cat ->
+        items(filtered, key = { it.id }, contentType = { "category_row" }) { cat ->
             CategoryRowItem(
                 title = cat.title,
                 path = cat.fullPath,
                 indentLevel = if (isQueryBlank) cat.level else 0,
                 selected = cat.id == selectedCategoryId,
+                semantic = semantic,
                 onClick = { onSelect(cat.id) },
             )
         }
         if (!showUncategorized && filtered.isEmpty()) {
-            item(key = "empty_categories") {
+            item(key = "empty_categories", contentType = "empty_categories") {
                 Text(
                     text = stringResource(R.string.tx_empty_matching_categories),
                     style = MaterialTheme.typography.bodyMedium,
@@ -186,9 +198,9 @@ private fun CategoryRowItem(
     path: String,
     indentLevel: Int,
     selected: Boolean,
+    semantic: CheresSemanticColors,
     onClick: () -> Unit,
 ) {
-    val semantic = CheresTheme.semanticColors
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile),

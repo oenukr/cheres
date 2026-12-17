@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.oenukr.cheres.core.designsystem.theme.CheresSemanticColors
 import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.domain.AmountScale
@@ -91,8 +92,8 @@ fun AccountPickerSheetContent(
     val keyboardController = LocalSoftwareKeyboardController.current
     val runDismissingIme = rememberImeDismissRunner()
 
-    LaunchedEffect(isInspectionMode) {
-        if (!isInspectionMode) {
+    if (!isInspectionMode) {
+        LaunchedEffect(Unit) {
             withFrameNanos { }
             focusRequester.requestFocus()
             keyboardController?.show()
@@ -141,8 +142,9 @@ private fun AccountPickerResultsList(
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val semantic = CheresTheme.semanticColors
     LazyColumn(modifier = modifier) {
-        items(accounts, key = { it.id }) { acc ->
+        items(accounts, key = { it.id }, contentType = { "account_row" }) { acc ->
             val bal = AmountScale.formatDisplayAmount(
                 minorUnits = acc.balanceMinor,
                 decimals = acc.currencyDecimals,
@@ -157,6 +159,7 @@ private fun AccountPickerResultsList(
                 },
                 subtitle = stringResource(R.string.tx_account_meta_format, acc.typeLabel, bal),
                 selected = acc.id == selectedAccountId,
+                semantic = semantic,
                 onClick = { onSelect(acc.id) },
             )
         }
@@ -193,6 +196,7 @@ fun CurrencyPickerSheetContent(
     onSelect: (Long?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val semantic = CheresTheme.semanticColors
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
             text = stringResource(R.string.tx_sheet_transaction_currency),
@@ -205,10 +209,11 @@ fun CurrencyPickerSheetContent(
             title = stringResource(R.string.tx_currency_same_as_account_code, accountCurrencyCode),
             subtitle = stringResource(R.string.tx_currency_no_conversion),
             selected = selectedOriginalCurrencyId == null,
+            semantic = semantic,
             onClick = { onSelect(null) },
         )
         LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-            items(currencies, key = { it.id }) { currency ->
+            items(currencies, key = { it.id }, contentType = { "currency_row" }) { currency ->
                 SelectableSheetRow(
                     title = stringResource(R.string.tx_currency_code_symbol_format, currency.code, currency.symbol),
                     subtitle = pluralStringResource(
@@ -217,6 +222,7 @@ fun CurrencyPickerSheetContent(
                         currency.decimals,
                     ),
                     selected = selectedOriginalCurrencyId == currency.id,
+                    semantic = semantic,
                     onClick = { onSelect(currency.id) },
                 )
             }
@@ -249,6 +255,7 @@ fun StatusPickerSheetContent(
     onSelect: (TransactionStatusOption) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val semantic = CheresTheme.semanticColors
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -266,6 +273,7 @@ fun StatusPickerSheetContent(
                 title = option.localizedLabel(),
                 subtitle = "",
                 selected = option == selectedStatus,
+                semantic = semantic,
                 onClick = { onSelect(option) },
             )
         }
@@ -278,9 +286,9 @@ private fun SelectableSheetRow(
     title: String,
     subtitle: String,
     selected: Boolean,
+    semantic: CheresSemanticColors,
     onClick: () -> Unit,
 ) {
-    val semantic = CheresTheme.semanticColors
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile),

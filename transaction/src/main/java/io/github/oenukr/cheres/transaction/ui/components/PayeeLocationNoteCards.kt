@@ -38,6 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,11 +78,16 @@ fun PayeeFieldCard(
     val activePayeeName = remember(payees, selectedPayeeId, pendingPayeeName) {
         payees.firstOrNull { it.id == selectedPayeeId }?.title ?: pendingPayeeName
     }
-    val (filtered, hasExactMatch) = remember(query, payees) {
-        val trimmed = query.trim()
-        val ranked = filterAndRankSuggestions(payees, trimmed, MaxInlineSuggestions) { it.title }
-        val exact = trimmed.isNotEmpty() && payees.any { it.title.equals(trimmed, ignoreCase = true) }
-        ranked to exact
+    val (filtered, hasExactMatch) = if (isExpanded) {
+        remember(query, payees) {
+            val trimmed = query.trim()
+            val ranked = filterAndRankSuggestions(payees, trimmed, MaxInlineSuggestions) { it.title }
+            val exact = trimmed.isNotEmpty() &&
+                ranked.firstOrNull()?.title?.equals(trimmed, ignoreCase = true) == true
+            ranked to exact
+        }
+    } else {
+        emptyList<PayeeOption>() to false
     }
     val bringIntoViewState = rememberImeBringIntoViewState()
     val focusRequester = rememberAutoFocusOnExpandRequester(isExpanded = isExpanded, enabled = enabled)
@@ -247,9 +254,13 @@ fun LocationFieldCard(
     val selectedTitle = remember(locations, selectedLocationId) {
         locations.firstOrNull { it.id == selectedLocationId }?.title
     } ?: stringResource(R.string.tx_placeholder_current_location)
-    val savedSuggestions = remember(query, locations) {
-        val savedLocations = locations.filter { it.id > 0L }
-        filterAndRankSuggestions(savedLocations, query, MaxInlineSuggestions) { it.title }
+    val savedSuggestions = if (isExpanded) {
+        remember(query, locations) {
+            val savedLocations = locations.filter { it.id > 0L }
+            filterAndRankSuggestions(savedLocations, query, MaxInlineSuggestions) { it.title }
+        }
+    } else {
+        emptyList()
     }
     val bringIntoViewState = rememberImeBringIntoViewState()
     val focusRequester = rememberAutoFocusOnExpandRequester(isExpanded = isExpanded, enabled = enabled)
@@ -443,6 +454,7 @@ internal fun InlineSearchInputField(
     onKeyboardAction: KeyboardActionHandler? = null,
 ) {
     val queryState = rememberSyncedTextFieldState(value, onValueChanged)
+    val isEmpty by remember(queryState) { computedStateOf { queryState.text.isEmpty() } }
     BasicTextField(
         state = queryState,
         enabled = enabled,
@@ -455,7 +467,7 @@ internal fun InlineSearchInputField(
             color = MaterialTheme.colorScheme.onSurface,
         ),
         decorator = TextFieldDecorator { inner ->
-            if (queryState.text.isEmpty()) {
+            if (isEmpty) {
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium,
@@ -500,6 +512,7 @@ fun NoteFieldCard(
                         color = MaterialTheme.colorScheme.outline,
                     )
                     val noteState = rememberSyncedTextFieldState(note, onNoteChanged)
+                    val isNoteEmpty by remember(noteState) { computedStateOf { noteState.text.isEmpty() } }
                     BasicTextField(
                         state = noteState,
                         enabled = enabled,
@@ -509,7 +522,7 @@ fun NoteFieldCard(
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                         decorator = TextFieldDecorator { inner ->
-                            if (noteState.text.isEmpty()) {
+                            if (isNoteEmpty) {
                                 Text(
                                     text = stringResource(R.string.tx_placeholder_add_note),
                                     style = MaterialTheme.typography.bodyMedium,

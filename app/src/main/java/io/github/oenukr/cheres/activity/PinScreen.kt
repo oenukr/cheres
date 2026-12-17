@@ -7,14 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,30 +76,24 @@ fun PinScreen(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .systemBarsPadding(),
+                .systemBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                when (uiState.mode) {
-                    PinAuthMode.BIOMETRIC -> BiometricLockContent(
-                        uiState = uiState,
-                        onIntent = onIntent,
-                    )
-                    PinAuthMode.PIN -> PinKeypadContent(
-                        uiState = uiState,
-                        onIntent = onIntent,
-                    )
-                }
+            when (uiState.mode) {
+                PinAuthMode.BIOMETRIC -> BiometricLockContent(
+                    uiState = uiState,
+                    onIntent = onIntent,
+                )
+                PinAuthMode.PIN -> PinKeypadContent(
+                    uiState = uiState,
+                    onIntent = onIntent,
+                )
             }
         }
     }
@@ -251,8 +243,8 @@ private fun PinDotsRow(
     onBackspace: () -> Unit,
 ) {
     val shakeOffset = remember { Animatable(0f) }
-    LaunchedEffect(errorNonce) {
-        if (errorNonce > 0) {
+    if (errorNonce > 0) {
+        LaunchedEffect(errorNonce) {
             PinScreenDefaults.SHAKE_OFFSETS_PX.forEach { target ->
                 shakeOffset.animateTo(
                     target,

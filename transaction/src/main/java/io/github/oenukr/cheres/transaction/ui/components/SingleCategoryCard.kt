@@ -35,7 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,11 +83,15 @@ fun SingleCategoryCard(
     enabled: Boolean = true,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(isExpanded) { if (!isExpanded) query = "" }
+    SideEffect(isExpanded) { if (!isExpanded) query = "" }
     val selected = remember(categories, selectedCategoryId) { categories.firstOrNull { it.id == selectedCategoryId } }
-    val suggestions = remember(categories, query, isIncomeMode) {
-        val limit = if (query.isBlank()) MaxCategorySuggestions else MaxCategorySearchSuggestions
-        filterAndRankCategories(categories, query, isIncomeMode, limit)
+    val suggestions = if (isExpanded) {
+        remember(categories, query, isIncomeMode) {
+            val limit = if (query.isBlank()) MaxCategorySuggestions else MaxCategorySearchSuggestions
+            filterAndRankCategories(categories, query, isIncomeMode, limit)
+        }
+    } else {
+        emptyList()
     }
     val bringIntoViewState = rememberImeBringIntoViewState()
     val focusRequester = rememberAutoFocusOnExpandRequester(isExpanded = isExpanded, enabled = enabled)
@@ -123,19 +127,17 @@ fun SingleCategoryCard(
             enter = DropdownExpandEnter,
             exit = DropdownCollapseExit,
         ) {
-            Column {
-                SingleCategoryExpandedPanel(
-                    suggestions = suggestions,
-                    query = query,
-                    selectedCategoryId = selectedCategoryId,
-                    allowSplit = allowSplit,
-                    enabled = enabled,
-                    onSelectCategory = selectCategory,
-                    onBrowseAllClick = { runDismissingIme { onBrowseAllClick(query.trim()) } },
-                    onCreateCategoryClick = onCreateCategoryClick,
-                    onEnableSplitClick = onEnableSplitClick,
-                )
-            }
+            SingleCategoryExpandedPanel(
+                suggestions = suggestions,
+                query = query,
+                selectedCategoryId = selectedCategoryId,
+                allowSplit = allowSplit,
+                enabled = enabled,
+                onSelectCategory = selectCategory,
+                onBrowseAllClick = { runDismissingIme { onBrowseAllClick(query.trim()) } },
+                onCreateCategoryClick = onCreateCategoryClick,
+                onEnableSplitClick = onEnableSplitClick,
+            )
         }
     }
 }

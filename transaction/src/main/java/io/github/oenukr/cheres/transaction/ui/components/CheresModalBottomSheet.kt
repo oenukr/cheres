@@ -18,6 +18,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,13 +89,16 @@ internal fun CheresModalBottomSheet(
         modifier = modifier,
     ) {
         val density = LocalDensity.current
-        val isImeActive = WindowInsets.isImeVisible ||
-            WindowInsets.ime.getBottom(density) > 0 ||
-            WindowInsets.imeAnimationTarget.getBottom(density) > 0
-        SideEffect {
-            imeState.isImeActive = isImeActive
+        val ime = WindowInsets.ime
+        val imeAnimationTarget = WindowInsets.imeAnimationTarget
+        val isImeVisible = WindowInsets.isImeVisible
+        val isImeActive by remember(ime, imeAnimationTarget, density, isImeVisible) {
+            computedStateOf {
+                isImeVisible || ime.getBottom(density) > 0 || imeAnimationTarget.getBottom(density) > 0
+            }
         }
-        LaunchedEffect(isImeActive) {
+        SideEffect(isImeActive) {
+            imeState.isImeActive = isImeActive
             if (isImeActive) {
                 imeState.hasExpandedForIme = true
             }
