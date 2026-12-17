@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.oenukr.cheres"
         minSdk = 29
         targetSdk = 30 // must be 35+ for publishing to Google Play
-        versionCode = 122
-        versionName = "1.8.3"
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val localDropboxAppKey = providers.fileContents(
