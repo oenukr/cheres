@@ -105,7 +105,7 @@
     <ID>TooGenericExceptionThrown:PlannerViewModelAdversarialTest.kt:PlannerViewModelAdversarialTest.&lt;no name provided&gt;$throw RuntimeException("Fatal disk error")</ID>
     <ID>TooGenericExceptionThrown:Recurrence.kt:Recurrence.Companion$throw RuntimeException("Failed to parse recurrence start date: $recurrence", it)</ID>
     <ID>TooManyFunctions:AbstractActivity.kt:AbstractActivity : FragmentActivityActivityLayoutListener</ID>
-    <ID>TooManyFunctions:DatabaseMappers.kt:ru.orangesoftware.financisto.db.DatabaseMappers.kt</ID>
+    <ID>TooManyFunctions:DatabaseMappers.kt:io.github.oenukr.cheres.db.DatabaseMappers.kt</ID>
     <ID>TooManyFunctions:DateUtils.kt:DateUtils</ID>
     <ID>TopLevelPropertyNaming:PackageReplaceReceiver.kt:private const val PACKAGE_REPLACED = "android.intent.action.PACKAGE_REPLACED"</ID>
     <ID>TopLevelPropertyNaming:PinProtection.kt:private const val MIN_DELTA_TIME_MS: Long = 3000</ID>

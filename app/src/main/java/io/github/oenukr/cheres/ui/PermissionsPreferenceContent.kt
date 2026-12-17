@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Devices
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
+import io.github.oenukr.cheres.R
+import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import timber.log.Timber
+
+@Composable
+fun PermissionsPreferenceContent(
+    uiState: PermissionsUiState,
+    onBackupFolderSelected: (Uri) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FinancistoTheme {
+        Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
+            Content(
+                uiState = uiState,
+                onBackupFolderSelected = onBackupFolderSelected,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Content(
+    uiState: PermissionsUiState,
+    onBackupFolderSelected: (Uri) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(10.dp),
+    ) {
+        Title()
+        Spacer(modifier = Modifier.size(10.dp))
+        Description()
+        Spacer(modifier = Modifier.size(10.dp))
+        Storage(
+            uiState = uiState,
+            onBackupFolderSelected = onBackupFolderSelected,
+        )
+        Contacts()
+        Camera()
+        Sms()
+    }
+}
+
+@Composable
+private fun Title() {
+    Text(
+        style = MaterialTheme.typography.titleLarge.copy(
+            fontWeight = FontWeight.Normal
+        ),
+        text = stringResource(R.string.request_permissions_title)
+    )
+}
+
+@Composable
+private fun Description() {
+    Text(
+        style = MaterialTheme.typography.bodyMedium,
+        text = stringResource(R.string.request_permissions_description)
+    )
+}
+
+@Composable
+private fun Storage(
+    uiState: PermissionsUiState,
+    onBackupFolderSelected: (Uri) -> Unit,
+) {
+    val context = LocalContext.current
+    val pickFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            Toast.makeText(context, "Permission granted: $uri", Toast.LENGTH_LONG).show()
+            Timber.d("Permission granted: %s", uri)
+            onBackupFolderSelected(uri)
+        }
+    }
+    PermissionBlock(
+        title = stringResource(R.string.request_permissions_storage_title),
+        description = stringResource(R.string.request_permissions_storage_description),
+        isSwitchChecked = uiState.isStoragePermissionGranted,
+        isSwitchDisabled = uiState.isStoragePermissionGranted,
+        onSwitch = {
+            pickFolderLauncher.launch(uiState.backupFolderUri)
+        },
+    )
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+private fun Contacts() {
+    val contactsPermissionState = rememberPermissionState(
+        android.Manifest.permission.GET_ACCOUNTS
+    )
+    PermissionBlock(
+        title = stringResource(R.string.request_permissions_get_accounts_title),
+        description = stringResource(R.string.request_permissions_get_accounts_description),
+        isSwitchChecked = contactsPermissionState.status.isGranted,
+        isSwitchDisabled = contactsPermissionState.status.isGranted,
+        onSwitch = { contactsPermissionState.launchPermissionRequest() },
+    )
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+private fun Camera() {
+    val cameraPermissionState = rememberPermissionState(
+        android.Manifest.permission.CAMERA
+    )
+    PermissionBlock(
+        title = stringResource(R.string.request_permissions_camera_title),
+        description = stringResource(R.string.request_permissions_camera_description),
+        isSwitchChecked = cameraPermissionState.status.isGranted,
+        isSwitchDisabled = cameraPermissionState.status.isGranted,
+        onSwitch = { cameraPermissionState.launchPermissionRequest() },
+    )
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+private fun Sms() {
+    val smsPermissionState = rememberPermissionState(
+        android.Manifest.permission.RECEIVE_SMS
+    )
+    PermissionBlock(
+        title = stringResource(R.string.request_permissions_receive_sms_title),
+        description = stringResource(R.string.request_permissions_receive_sms_description),
+        isSwitchChecked = smsPermissionState.status.isGranted,
+        isSwitchDisabled = smsPermissionState.status.isGranted,
+        onSwitch = { smsPermissionState.launchPermissionRequest() },
+    )
+}
+
+@Composable
+private fun PermissionBlock(
+    title: String,
+    description: String,
+    isSwitchChecked: Boolean,
+    isSwitchDisabled: Boolean,
+    onSwitch: (Boolean) -> Unit,
+) {
+    Row(modifier = Modifier.padding(10.dp)) {
+        Column(
+            modifier = Modifier
+                .wrapContentWidth(align = Alignment.Start)
+                .weight(weight = 1f, fill = true),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            Text(
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Normal
+                ),
+                text = title
+            )
+            Text(
+                style = MaterialTheme.typography.bodyMedium,
+                text = description
+            )
+        }
+        Switch(
+            checked = isSwitchChecked,
+            enabled = !isSwitchDisabled,
+            onCheckedChange = onSwitch,
+        )
+    }
+}
+
+@Composable
+@Preview(
+    showBackground = true,
+    showSystemUi = true,
+    device = Devices.PIXEL_7_PRO,
+)
+private fun Preview() {
+    PermissionsPreferenceContent(
+        uiState = PermissionsUiState(
+            backupFolderUri = "content://com.android.externalstorage.documents/tree/primary%3ADocuments".toUri(),
+            isStoragePermissionGranted = true,
+        ),
+        onBackupFolderSelected = {},
+    )
+}

@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.graph;
+
+import androidx.annotation.NonNull;
+
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.List;
+
+import io.github.oenukr.cheres.model.Currency;
+import io.github.oenukr.cheres.model.TotalError;
+import io.github.oenukr.cheres.report.IncomeExpense;
+
+public class GraphUnit implements Comparable<GraphUnit>, Iterable<Amount> {
+
+	public final long id;
+	@NonNull
+    public final String name;
+	public final GraphStyle style;
+    public final Currency currency;
+
+    private final IncomeExpenseAmount incomeExpenseAmount = new IncomeExpenseAmount();
+    private final List<Amount> amounts = new LinkedList<>();
+
+    public long maxAmount;
+    public TotalError error;
+	
+	public GraphUnit(long id, String name, Currency currency, GraphStyle style) {
+		this.id = id;
+		this.name = name != null ? name : "";
+		this.style = style;
+        this.currency = currency;
+	}
+	
+	public void addAmount(BigDecimal amount, boolean forceIncome) {
+        incomeExpenseAmount.add(amount, forceIncome);
+	}
+
+    public IncomeExpenseAmount getIncomeExpense() {
+        return incomeExpenseAmount;
+    }
+
+    public void flatten(IncomeExpense incomeExpense) {
+        if (amounts.isEmpty()) {
+            incomeExpenseAmount.filter(incomeExpense);
+            long income = incomeExpenseAmount.getIncome().longValue();
+            long expense = incomeExpenseAmount.getExpense().longValue();
+            addToAmounts(income);
+            addToAmounts(expense);
+            Collections.sort(amounts);
+            this.maxAmount = incomeExpenseAmount.max();
+        }
+    }
+
+    private void addToAmounts(long amount) {
+        if (amount != 0) {
+            amounts.add(new Amount(currency, amount));
+        }
+    }
+
+    @Override
+	public int compareTo(GraphUnit that) {
+		return Long.compare(that.maxAmount, this.maxAmount);
+	}
+
+    @NonNull
+    @Override
+    public Iterator<Amount> iterator() {
+        return amounts.iterator();
+    }
+
+    public int size() {
+        return amounts.size();
+    }
+    
+}

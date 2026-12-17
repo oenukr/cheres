@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.activity;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.Button;
+
+import java.text.DateFormat;
+import java.util.Date;
+
+import io.github.oenukr.cheres.R;
+import io.github.oenukr.cheres.datetime.DateUtils;
+import io.github.oenukr.cheres.datetime.Period;
+import io.github.oenukr.cheres.datetime.PeriodType;
+import io.github.oenukr.cheres.filter.DateTimeCriteria;
+import io.github.oenukr.cheres.filter.WhereFilter;
+import io.github.oenukr.cheres.utils.MyPreferences;
+import io.github.oenukr.cheres.utils.PinProtection;
+
+public abstract class AbstractExportActivity extends Activity {
+
+    private final int layoutId;
+	private final WhereFilter filter = WhereFilter.empty();
+
+	private Button bPeriod;
+	private DateFormat df;
+
+    public AbstractExportActivity(int layoutId) {
+        this.layoutId = layoutId;
+    }
+
+	@Override
+	protected void attachBaseContext(Context base) {
+		super.attachBaseContext(MyPreferences.switchLocale(base));
+	}
+
+	@Override
+	protected void onCreate(Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+		setContentView(layoutId);
+
+		df = DateUtils.getShortDateFormat(this);
+
+		filter.put(new DateTimeCriteria(PeriodType.THIS_MONTH));
+
+		bPeriod = findViewById(R.id.bPeriod);
+		bPeriod.setOnClickListener(arg0 -> {
+            Intent intent = new Intent(AbstractExportActivity.this, DateFilterActivity.class);
+            filter.toIntent(intent);
+            startActivityForResult(intent, 1);
+        });
+
+		Button bOk = findViewById(R.id.bOK);
+		bOk.setOnClickListener(view -> {
+            savePreferences();
+            Intent data = new Intent();
+            filter.toIntent(data);
+            updateResultIntentFromUi(data);
+            setResult(RESULT_OK, data);
+            finish();
+        });
+
+		Button bCancel = findViewById(R.id.bCancel);
+		bCancel.setOnClickListener(view -> {
+            setResult(RESULT_CANCELED);
+            finish();
+        });
+
+		internalOnCreate();
+		restorePreferences();
+		updatePeriod();
+	}
+
+    protected abstract void savePreferences();
+
+    protected abstract void restorePreferences();
+
+    protected abstract void internalOnCreate();
+
+    protected abstract void updateResultIntentFromUi(Intent data);
+
+    public void clearFilter() {
+        filter.clear();
+    }
+
+	private void updatePeriod() {
+		DateTimeCriteria c = filter.getDateTime();
+		if (c == null) {
+			bPeriod.setText(R.string.no_filter);
+		} else {
+			Period p = c.getPeriod();
+			if (p.isCustom()) {
+				long periodFrom = c.getLongValue1();
+				long periodTo = c.getLongValue2();
+				bPeriod.setText(df.format(new Date(periodFrom))+"-"+df.format(new Date(periodTo)));
+			} else {
+				bPeriod.setText(p.getType().titleId);
+			}		
+		}
+	}
+
+	@Override
+	protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+		if (requestCode == 1) {
+			if (resultCode == RESULT_FIRST_USER) {
+				filter.clearDateTime();
+			} else if (resultCode == RESULT_OK) {
+				String periodType = data.getStringExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_TYPE);
+				PeriodType p = PeriodType.fromCode(periodType);
+				if (PeriodType.CUSTOM == p) {
+					long periodFrom = data.getLongExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_FROM, 0);
+					long periodTo = data.getLongExtra(DateFilterActivity.EXTRA_FILTER_PERIOD_TO, 0);
+					filter.put(new DateTimeCriteria(periodFrom, periodTo));
+				} else {
+					filter.put(new DateTimeCriteria(p));
+				}			
+			}
+			updatePeriod();
+		}
+	}
+	
+	@Override
+	protected void onPause() {
+		super.onPause();
+		PinProtection.lock(this);
+	}
+
+	@Override
+	protected void onResume() {
+		super.onResume();
+		PinProtection.unlock(this);
+	}	
+}

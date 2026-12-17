@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "ru.orangesoftware.financisto.appfunctions"
+    namespace = "io.github.oenukr.cheres.appfunctions"
     compileSdk {
         version = preview("38.0-beta1")
     }

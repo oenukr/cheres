@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.activity;
+
+import android.app.ListActivity;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ListView;
+
+import java.util.ArrayList;
+
+import io.github.oenukr.cheres.R;
+import io.github.oenukr.cheres.adapter.SummaryEntityListAdapter;
+import io.github.oenukr.cheres.db.MyEntityManager;
+import io.github.oenukr.cheres.graph.Report2DChart;
+import io.github.oenukr.cheres.model.Currency;
+import io.github.oenukr.cheres.report.Report;
+import io.github.oenukr.cheres.report.ReportType;
+import io.github.oenukr.cheres.utils.MyPreferences;
+import io.github.oenukr.cheres.utils.PinProtection;
+
+public class ReportsListActivity extends ListActivity {
+	
+	public static final String EXTRA_REPORT_TYPE = "reportType";
+	
+	private ReportType[] reports;
+
+	@Override
+	protected void attachBaseContext(Context base) {
+		super.attachBaseContext(MyPreferences.switchLocale(base));
+	}
+
+	@Override
+	protected void onCreate(Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+
+		reports = getReportsList();
+
+		setContentView(R.layout.reports_list);		
+		setListAdapter(new SummaryEntityListAdapter(this, reports));
+	}
+	
+	@Override
+	protected void onPause() {
+		super.onPause();
+		PinProtection.lock(this);
+	}
+
+	@Override
+	protected void onResume() {
+		super.onResume();
+		PinProtection.unlock(this);
+	}
+	@Override
+	protected void onListItemClick(ListView l, View v, int position, long id) {
+		if (reports[position].isConventionalBarReport()) {
+			// Conventional Bars reports
+			Intent intent = new Intent(this, ReportActivity.class);
+			intent.putExtra(EXTRA_REPORT_TYPE, reports[position].getDbCode());
+			startActivity(intent);
+		} else {
+			// 2D Chart reports
+			Intent intent = new Intent(this, Report2DChartActivity.class);
+			intent.putExtra(Report2DChart.REPORT_TYPE, reports[position].getDbCode());
+			startActivity(intent);
+		}
+	}
+
+	public static Report createReport(MyEntityManager em, Bundle extras, boolean skipTransfers, float screenDensity) {
+		String reportTypeName = extras.getString(EXTRA_REPORT_TYPE);
+		ReportType reportType = ReportType.fromCode(reportTypeName);
+        Currency c = em.getHomeCurrency();
+		return reportType.createReport(c, skipTransfers, screenDensity);
+	}
+
+	private ReportType[] getReportsList() {
+		ArrayList<ReportType> reports = new ArrayList<>();
+
+		reports.add(ReportType.BY_PERIOD);
+		reports.add(ReportType.BY_CATEGORY);
+
+		if (MyPreferences.isShowPayee(getBaseContext())) {
+			reports.add(ReportType.BY_PAYEE);
+		}
+
+		if (MyPreferences.isShowLocation(getBaseContext())) {
+			reports.add(ReportType.BY_LOCATION);
+		}
+
+		if (MyPreferences.isShowProject(getBaseContext())) {
+			reports.add(ReportType.BY_PROJECT);
+		}
+
+		reports.add(ReportType.BY_ACCOUNT_BY_PERIOD);
+		reports.add(ReportType.BY_CATEGORY_BY_PERIOD);
+
+		if (MyPreferences.isShowPayee(getBaseContext())) {
+			reports.add(ReportType.BY_PAYEE_BY_PERIOD);
+		}
+
+		if (MyPreferences.isShowLocation(getBaseContext())) {
+			reports.add(ReportType.BY_LOCATION_BY_PERIOD);
+		}
+
+		if (MyPreferences.isShowProject(getBaseContext())) {
+			reports.add(ReportType.BY_PROJECT_BY_PERIOD);
+		}
+
+		return reports.toArray(new ReportType[0]);
+	}
+}

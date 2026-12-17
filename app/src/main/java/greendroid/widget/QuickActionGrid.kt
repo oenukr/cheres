@@ -25,7 +25,7 @@ import android.widget.AdapterView.OnItemClickListener
 import android.widget.BaseAdapter
 import android.widget.GridView
 import android.widget.TextView
-import ru.orangesoftware.financisto.R
+import io.github.oenukr.cheres.R
 
 /**
  * A {@link QuickActionGrid} is an implementation of a {@link QuickActionWidget}

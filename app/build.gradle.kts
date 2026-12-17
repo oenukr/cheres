@@ -11,14 +11,14 @@ plugins {
 }
 
 android {
-    namespace = "ru.orangesoftware.financisto"
+    namespace = "io.github.oenukr.cheres"
 
     compileSdk {
         version = preview("38.0-beta1")
     }
 
     defaultConfig {
-        applicationId = "ru.orangesoftware.financisto"
+        applicationId = "io.github.oenukr.cheres"
         minSdk = 29
         targetSdk = 30 // must be 35+ for publishing to Google Play
         versionCode = 122

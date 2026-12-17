@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-2.0-only
+package io.github.oenukr.cheres.utils;
+
+import android.database.Cursor;
+
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Collection;
+
+import gnu.trove.map.hash.TLongObjectHashMap;
+import io.github.oenukr.cheres.model.Currency;
+import io.github.oenukr.cheres.orb.EntityManager;
+import io.github.oenukr.cheres.orb.Query;
+
+public class CurrencyCache {
+
+    //@ProtectedBy("this")
+	private static final TLongObjectHashMap<Currency> CURRENCIES = new TLongObjectHashMap<>();
+	
+	public static synchronized Currency getCurrency(EntityManager em, long currencyId) {
+		Currency cachedCurrency = CURRENCIES.get(currencyId);
+        if (cachedCurrency == null) {
+            cachedCurrency = em.get(Currency.class, currencyId);
+            if (cachedCurrency == null) {
+                cachedCurrency = Currency.EMPTY;
+            }
+            CURRENCIES.put(currencyId, cachedCurrency);
+        }
+        return cachedCurrency;
+	}
+	
+	public static synchronized Currency getCurrencyOrEmpty(long currencyId) {
+		Currency c = CURRENCIES.get(currencyId);
+		return c != null ? c : Currency.EMPTY;
+	}
+
+	public static synchronized void clear() {
+		CURRENCIES.clear();
+	}
+
+	public static synchronized void initialize(EntityManager em) {
+		TLongObjectHashMap<Currency> currencies = new TLongObjectHashMap<>();
+		Query<Currency> q = em.createQuery(Currency.class);
+		try (Cursor c = q.execute()) {
+			while (c.moveToNext()) {
+				Currency currency = EntityManager.loadFromCursor(c, Currency.class);
+				currencies.put(currency.id, currency);
+			}
+		}
+		CURRENCIES.putAll(currencies);
+	}
+	
+	public static DecimalFormat createCurrencyFormat(Currency c) {
+		DecimalFormatSymbols dfs = new DecimalFormatSymbols();
+		dfs.setDecimalSeparator(charOrEmpty(c.decimalSeparator, dfs.getDecimalSeparator()));
+		dfs.setGroupingSeparator(charOrEmpty(c.groupSeparator, dfs.getGroupingSeparator()));
+		dfs.setMonetaryDecimalSeparator(dfs.getDecimalSeparator());
+		dfs.setCurrencySymbol(c.symbol);
+
+		DecimalFormat df = new DecimalFormat("#,##0.00", dfs);
+		df.setGroupingUsed(dfs.getGroupingSeparator() > 0);
+		df.setMinimumFractionDigits(c.decimals);
+		df.setMaximumFractionDigits(c.decimals);
+		df.setDecimalSeparatorAlwaysShown(false);
+		return df;
+	}
+
+	private static char charOrEmpty(String s, char c) {
+		return s != null ? (s.length() > 2 ? s.charAt(1) : 0): c;
+	}
+
+	public static synchronized Collection<Currency> getAllCurrencies() {
+		return CURRENCIES.valueCollection();
+	}
+
+
+}
