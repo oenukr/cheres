@@ -48,7 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.domain.AmountScale
 import io.github.oenukr.cheres.transaction.domain.SplitAllocationCalculator
@@ -71,7 +71,7 @@ fun SplitCategoryCard(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     val parentSigned = SplitAllocationCalculator.parentSignedMinor(totalMagnitudeMinor, mode)
     val unsplitSigned = SplitAllocationCalculator.unsplitSignedMinor(parentSigned, splits)
     val categoryById = remember(categories) { categories.associateBy { it.id } }
@@ -120,8 +120,8 @@ private fun AddSplitItemButton(
     onClick: () -> Unit,
     enabled: Boolean,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
@@ -150,7 +150,7 @@ private fun SplitCardHeader(
     onExitSplitMode: () -> Unit,
     onCreateCategoryClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -194,8 +194,8 @@ private fun SplitCardHeader(
 
 @Composable
 private fun SplitCountBadge(splitCount: Int) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     Row(
         modifier = Modifier
             .background(color = semantic.primaryTonal, shape = CircleShape)
@@ -229,7 +229,7 @@ private fun SplitAllocationStatusBar(
     enabled: Boolean,
     callbacks: SplitCategoryCallbacks,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     val isBalanced = unsplitSigned == 0L
     val unsplitFormatted = AmountScale.formatDisplayAmount(
         minorUnits = unsplitSigned,
@@ -242,7 +242,7 @@ private fun SplitAllocationStatusBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(color = bannerBg, shape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile))
+            .background(color = bannerBg, shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -341,8 +341,8 @@ private fun SplitItemRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     val isWarmTile = index % 2 == 0
     val tileBg = if (isWarmTile) semantic.splitContainer else semantic.primaryTonal
     val tileFg = if (isWarmTile) semantic.onSplitContainer else MaterialTheme.colorScheme.primary
@@ -483,7 +483,7 @@ private val NoOpSplitCallbacks = SplitCategoryCallbacks(
 @Preview(name = "Split Category Card - Balanced Light", showBackground = true)
 @Composable
 private fun SplitCategoryCardBalancedPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 SplitCategoryCard(
@@ -504,7 +504,7 @@ private fun SplitCategoryCardBalancedPreview() {
 @Preview(name = "Split Category Card - Unbalanced Dark", showBackground = true)
 @Composable
 private fun SplitCategoryCardUnbalancedDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 SplitCategoryCard(

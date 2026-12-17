@@ -58,15 +58,15 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.robolectric.Shadows
 
-class FinancistoTransactionRepositoryTest : AbstractDbTest() {
+class CheresTransactionRepositoryTest : AbstractDbTest() {
 
-    private lateinit var repository: FinancistoTransactionRepository
+    private lateinit var repository: CheresTransactionRepository
     private lateinit var cash: Account
     private lateinit var card: Account
 
     override fun setUp() {
         super.setUp()
-        repository = FinancistoTransactionRepository(context, db)
+        repository = CheresTransactionRepository(context, db)
         val usd = CurrencyBuilder.withDb(db).name("USD").title("Dollar").symbol("$").create()
         cash = AccountBuilder.withDb(db).title("Cash").currency(usd).create()
         card = AccountBuilder.withDb(db).title("Card").currency(usd).create()
@@ -476,7 +476,7 @@ class FinancistoTransactionRepositoryTest : AbstractDbTest() {
 
     @Test
     fun entryRouterHandlesPendingDraftConsumptionAndFlags() = runTest {
-        val store = FinancistoDraftSessionStore(context)
+        val store = CheresDraftSessionStore(context)
         val pendingDraft = TransactionDraft(
             draftId = "draft-router-test",
             mode = TransactionMode.EXPENSE,
@@ -631,7 +631,7 @@ class FinancistoTransactionRepositoryTest : AbstractDbTest() {
             on { db() } doReturn mockSqlDb
             on { insertOrUpdateInTransaction(any(), any()) } doReturn -1L
         }
-        val repoWithMock = FinancistoTransactionRepository(context, mockDb)
+        val repoWithMock = CheresTransactionRepository(context, mockDb)
 
         try {
             repoWithMock.saveTransaction(baseSaveCommand(fromAmountMinor = -1000L))
@@ -695,7 +695,7 @@ class FinancistoTransactionRepositoryTest : AbstractDbTest() {
 
 private suspend fun verifyDecimalCurrencyScaling(
     db: DatabaseAdapter,
-    repository: FinancistoTransactionRepository,
+    repository: CheresTransactionRepository,
     usdAccountId: Long,
 ) {
     val jpy = Currency().apply {
@@ -726,7 +726,7 @@ private suspend fun verifyDecimalCurrencyScaling(
 
 private suspend fun verifyDomesticDecimalTransactions(
     db: DatabaseAdapter,
-    repository: FinancistoTransactionRepository,
+    repository: CheresTransactionRepository,
     jpyAccountId: Long,
     oneDecAccountId: Long,
     catA1: Long,
@@ -770,7 +770,7 @@ private suspend fun verifyDomesticDecimalTransactions(
 
 private suspend fun verifyTransferAndForeignDecimalTransactions(
     db: DatabaseAdapter,
-    repository: FinancistoTransactionRepository,
+    repository: CheresTransactionRepository,
     usdAccountId: Long,
     jpyAccountId: Long,
     jpyCurrencyId: Long,
@@ -827,7 +827,7 @@ private suspend fun verifyTransferAndForeignDecimalTransactions(
 
 private suspend fun verifyThreeDecimalSplitReconciliation(
     db: DatabaseAdapter,
-    repository: FinancistoTransactionRepository,
+    repository: CheresTransactionRepository,
     usdAccountId: Long,
 ) {
     val kwd = Currency().apply {
@@ -879,7 +879,7 @@ private suspend fun verifyThreeDecimalSplitReconciliation(
 
 private suspend fun verifyForeignThreeDecimalSplitReconciliation(
     db: DatabaseAdapter,
-    repository: FinancistoTransactionRepository,
+    repository: CheresTransactionRepository,
     usdAccountId: Long,
     kwdCurrencyId: Long,
     catA1: Long,
@@ -943,11 +943,11 @@ private suspend fun verifyDraftSessionStoreRoundTripAndBoundedHistory(
     cashId: Long,
     cardId: Long,
 ) {
-    val rawPrefs = context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+    val rawPrefs = context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
     rawPrefs.edit(commit = true) { clear() }
 
     val stateStore = StateStore()
-    val store = FinancistoDraftSessionStore(context, stateStore)
+    val store = CheresDraftSessionStore(context, stateStore)
     val richDraft = TransactionDraft(
         draftId = "draft-full-roundtrip",
         mode = TransactionMode.TRANSFER,
@@ -979,12 +979,12 @@ private suspend fun verifyDraftSessionStoreRoundTripAndBoundedHistory(
     assertNull(store.consumePendingAutoOpenDraft())
     assertNull(stateStore.getState(AiDraftSessionKey).value.pendingDraft)
 
-    rawPrefs.edit(commit = true) { putString(FinancistoDraftSessionStore.KEY_PENDING_DRAFT, "{corrupt-json") }
-    val corruptMigrationStore = FinancistoDraftSessionStore(context, StateStore())
+    rawPrefs.edit(commit = true) { putString(CheresDraftSessionStore.KEY_PENDING_DRAFT, "{corrupt-json") }
+    val corruptMigrationStore = CheresDraftSessionStore(context, StateStore())
     assertNull(corruptMigrationStore.consumePendingAutoOpenDraft())
     assertTrue(rawPrefs.all.isEmpty())
 
-    val totalDrafts = FinancistoDraftSessionStore.MAX_SAVED_DRAFTS + 5
+    val totalDrafts = CheresDraftSessionStore.MAX_SAVED_DRAFTS + 5
     for (index in 1..totalDrafts) {
         store.markDraftSaved("draft-$index", index.toLong() * 10L)
     }
@@ -997,7 +997,7 @@ private suspend fun verifyDraftSessionStoreRoundTripAndBoundedHistory(
     store.savePendingDraft(richDraft)
 
     val persistedState = stateStore.getState(AiDraftSessionKey).value
-    assertEquals(FinancistoDraftSessionStore.MAX_SAVED_DRAFTS, persistedState.savedHistory.size)
+    assertEquals(CheresDraftSessionStore.MAX_SAVED_DRAFTS, persistedState.savedHistory.size)
     val encoded = Json.encodeToString(AiDraftSessionKey.serializer, persistedState)
     val decoded = Json.decodeFromString(AiDraftSessionKey.serializer, encoded)
     assertEquals(persistedState, decoded)

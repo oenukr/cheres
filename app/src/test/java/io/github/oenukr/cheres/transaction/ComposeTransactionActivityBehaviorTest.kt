@@ -87,7 +87,7 @@ class ComposeTransactionActivityBehaviorTest : AbstractDbTest() {
 
     override fun setUp() {
         super.setUp()
-        context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
             .edit(commit = true) { clear() }
         val koin = GlobalContext.get()
         Snapshot.withMutableSnapshot {
@@ -159,7 +159,7 @@ class ComposeTransactionActivityBehaviorTest : AbstractDbTest() {
     fun inProcessPendingDraftSurfacesReactivelyWhenEditorIsReady() {
         val draftOne = sampleDraft("draft-reactive-1", amountMinor = 1500L, note = "Coffee")
         val draftTwo = sampleDraft("draft-reactive-2", amountMinor = 4200L, note = "Dinner")
-        val koinDraftStore = GlobalContext.get().get<FinancistoDraftSessionStore>()
+        val koinDraftStore = GlobalContext.get().get<CheresDraftSessionStore>()
         val factory = WindowRecomposerFactory { rootView ->
             rootView.createLifecycleAwareWindowRecomposer(
                 coroutineContext = Dispatchers.Main.immediate + AndroidUiFrameClock(Choreographer.getInstance()),
@@ -196,7 +196,7 @@ class ComposeTransactionActivityBehaviorTest : AbstractDbTest() {
             val draftOne = sampleDraft("draft-guard-1", amountMinor = 1500L, note = "Coffee")
             val draftTwo = sampleDraft("draft-guard-2", amountMinor = 4200L, note = "Dinner")
             val savedDraft = sampleDraft("draft-guard-saved", amountMinor = 5300L, note = "Lunch")
-            val koinDraftStore = GlobalContext.get().get<FinancistoDraftSessionStore>()
+            val koinDraftStore = GlobalContext.get().get<CheresDraftSessionStore>()
             val stateStore = GlobalContext.get().get<StateStore>()
 
             val controller = Robolectric.buildActivity(
@@ -277,7 +277,7 @@ class ComposeTransactionActivityBehaviorTest : AbstractDbTest() {
         val draftTwo = sampleDraft("draft-saving-2", amountMinor = 4200L, note = "Dinner")
         val saveGate = CompletableDeferred<Long>()
         val catalogGate = CompletableDeferred<Unit>().apply { complete(Unit) }
-        val draftStore = FinancistoDraftSessionStore(context, GlobalContext.get().get<StateStore>())
+        val draftStore = CheresDraftSessionStore(context, GlobalContext.get().get<StateStore>())
         val portsOverride = module {
             single {
                 fakePorts(
@@ -336,7 +336,7 @@ class ComposeTransactionActivityBehaviorTest : AbstractDbTest() {
         val catalogGate = CompletableDeferred<Unit>().apply { complete(Unit) }
         val lagDispatcher = ManualQueueDispatcher()
         val koin = GlobalContext.get()
-        val draftStore = FinancistoDraftSessionStore(context, koin.get<StateStore>())
+        val draftStore = CheresDraftSessionStore(context, koin.get<StateStore>())
         val portsOverride = module {
             single<CoroutineDispatcher>(TRANSFORM_DISPATCHER) { lagDispatcher }
             single { fakePorts(catalogGate, FakeReceiptMediaPort(), saveGate = saveGate, accountId = account.id) }
@@ -616,7 +616,7 @@ class ComposeTransactionActivityBehaviorTest : AbstractDbTest() {
 
     @Test
     fun dismissPendingAiDraftDeletesOrphanedReceiptAndSkipsSavedOrActiveReceipt() {
-        val draftStore = FinancistoDraftSessionStore(
+        val draftStore = CheresDraftSessionStore(
             context,
             GlobalContext.get().get<StateStore>(),
             UnconfinedTestDispatcher(),
@@ -665,7 +665,7 @@ class ComposeTransactionActivityBehaviorTest : AbstractDbTest() {
 
     @Test
     fun dismissPendingAiDraftSkipsReceiptMatchingInitialPersistedPicture() {
-        val draftStore = FinancistoDraftSessionStore(
+        val draftStore = CheresDraftSessionStore(
             context,
             GlobalContext.get().get<StateStore>(),
             UnconfinedTestDispatcher(),

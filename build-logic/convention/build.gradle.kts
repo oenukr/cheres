@@ -19,8 +19,8 @@ dependencies {
 
 gradlePlugin {
     plugins {
-        register("financistoDetekt") {
-            id = "financisto.detekt"
+        register("cheresDetekt") {
+            id = "cheres.detekt"
             implementationClass = "DetektConventionPlugin"
         }
     }

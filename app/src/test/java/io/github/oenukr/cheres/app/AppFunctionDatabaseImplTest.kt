@@ -22,8 +22,8 @@ import io.github.oenukr.cheres.model.Payee
 import io.github.oenukr.cheres.model.Transaction
 import io.github.oenukr.cheres.test.AccountBuilder
 import io.github.oenukr.cheres.test.CurrencyBuilder
+import io.github.oenukr.cheres.transaction.CheresDraftSessionStore
 import io.github.oenukr.cheres.transaction.ComposeTransactionActivity
-import io.github.oenukr.cheres.transaction.FinancistoDraftSessionStore
 import io.github.oenukr.cheres.transaction.TransactionEntryRouter
 import io.github.oenukr.cheres.transaction.model.TransactionLaunchArgs
 import io.github.oenukr.cheres.transaction.model.TransactionMode
@@ -57,14 +57,14 @@ import kotlin.time.Clock
 
 class AppFunctionDatabaseImplTest : AbstractDbTest() {
 
-    private lateinit var draftStore: FinancistoDraftSessionStore
+    private lateinit var draftStore: CheresDraftSessionStore
     private lateinit var appDb: AppFunctionDatabaseImpl
     private lateinit var account1: Account
     private lateinit var account2: Account
 
     override fun setUp() {
         super.setUp()
-        draftStore = FinancistoDraftSessionStore(context)
+        draftStore = CheresDraftSessionStore(context)
         appDb = AppFunctionDatabaseImpl(db, draftStore)
         val usd = CurrencyBuilder.withDb(db).name("USD").title("Dollar").symbol("$").create()
         account1 = AccountBuilder.withDb(db).title("Cash").currency(usd).create()
@@ -363,8 +363,8 @@ class AppFunctionDatabaseImplTest : AbstractDbTest() {
 
         val intentA = Shadows.shadowOf(pendingA).savedIntent
         val intentB = Shadows.shadowOf(pendingB).savedIntent
-        assertEquals("financisto://ai-draft/$draftIdA", intentA.data?.toString())
-        assertEquals("financisto://ai-draft/$draftIdB", intentB.data?.toString())
+        assertEquals("cheres://ai-draft/$draftIdA", intentA.data?.toString())
+        assertEquals("cheres://ai-draft/$draftIdB", intentB.data?.toString())
         assertNotEquals(intentA.data, intentB.data)
         assertFalse(intentA.filterEquals(intentB))
 
@@ -567,14 +567,14 @@ class AppFunctionDatabaseImplTest : AbstractDbTest() {
         `when`(mockEditor.putString(anyString(), anyString())).thenReturn(mockEditor)
         `when`(mockEditor.commit()).thenReturn(false)
 
-        val failingStore = FinancistoDraftSessionStore(mockContext)
+        val failingStore = CheresDraftSessionStore(mockContext)
         val appDbWithFailingStore = AppFunctionDatabaseImpl(db, failingStore)
         val pendingIntent = appDbWithFailingStore.createTransactionReviewPendingIntent(
             sampleAppFunctionDraft(draftId = "draft-commit-fail", amount = -1000L, note = "Fallback fail")
         )
         assertNotNull(pendingIntent)
         val savedIntent = Shadows.shadowOf(pendingIntent).savedIntent
-        assertEquals("financisto://ai-draft/draft-commit-fail", savedIntent.data?.toString())
+        assertEquals("cheres://ai-draft/draft-commit-fail", savedIntent.data?.toString())
     }
 
     private fun sampleAppFunctionDraft(
@@ -600,7 +600,7 @@ class AppFunctionDatabaseImplTest : AbstractDbTest() {
     fun testKoinResolvesAppFunctionDatabaseAndTransactionPorts() {
         val koin = GlobalContext.get()
         assertNotNull(koin.get<AppFunctionDatabase>())
-        assertNotNull(koin.get<FinancistoDraftSessionStore>())
+        assertNotNull(koin.get<CheresDraftSessionStore>())
         assertNotNull(koin.get<DraftSessionStore>())
         assertNotNull(koin.get<TransactionRepository>())
         assertNotNull(koin.get<ExchangeRatePort>())

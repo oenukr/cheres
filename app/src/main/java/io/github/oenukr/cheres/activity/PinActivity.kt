@@ -21,7 +21,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.utils.BiometricCryptoManager
 import io.github.oenukr.cheres.utils.BiometricPromptUtils
 import io.github.oenukr.cheres.utils.MyPreferences
@@ -74,7 +74,7 @@ class PinActivity : ComponentActivity() {
             val uiState by viewModel.uiState
             BiometricPromptEffect(uiState = uiState)
 
-            FinancistoTheme {
+            CheresTheme {
                 PinScreen(
                     uiState = uiState,
                     onIntent = viewModel::onIntent,

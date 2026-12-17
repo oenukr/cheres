@@ -59,7 +59,7 @@ private class SheetImeState {
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-internal fun FinancistoModalBottomSheet(
+internal fun CheresModalBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     dismissEnabled: Boolean = true,

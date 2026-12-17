@@ -48,7 +48,7 @@ class ComposeTransactionActivityImeAndSheetTest : AbstractDbTest() {
 
     override fun setUp() {
         super.setUp()
-        context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
             .edit(commit = true) { clear() }
         val koin = GlobalContext.get()
         Snapshot.withMutableSnapshot {

@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.edit
 import io.github.oenukr.cheres.R
-import io.github.oenukr.cheres.ui.web.FinancistoWebKitConfig
+import io.github.oenukr.cheres.ui.web.CheresWebKitConfig
 import io.github.oenukr.cheres.ui.web.WebViewCallbacks
 import io.github.oenukr.cheres.utils.Utils
 import timber.log.Timber
@@ -57,7 +57,7 @@ object WebViewDialog {
     @JvmStatic
     fun showHTMDialog(context: Context, fileName: String, dialogTitleResId: Int) {
         val container = FrameLayout(context)
-        val url = FinancistoWebKitConfig.assetUrl(fileName)
+        val url = CheresWebKitConfig.assetUrl(fileName)
         var activeWebView: WebView? = null
         var isDismissed = false
 
@@ -65,7 +65,7 @@ object WebViewDialog {
             if (isDismissed) {
                 return
             }
-            val webView = FinancistoWebKitConfig.createConfiguredWebView(
+            val webView = CheresWebKitConfig.createConfiguredWebView(
                 context = context,
                 callbacks = WebViewCallbacks(
                     onRenderProcessGone = {
@@ -86,7 +86,7 @@ object WebViewDialog {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                 ),
             )
-            FinancistoWebKitConfig.navigateWebView(webView, url)
+            CheresWebKitConfig.navigateWebView(webView, url)
         }
 
         mountWebView()
@@ -96,7 +96,7 @@ object WebViewDialog {
             .setPositiveButton(R.string.ok, null)
             .setOnDismissListener {
                 isDismissed = true
-                activeWebView?.let(FinancistoWebKitConfig::destroyWebViewSafely)
+                activeWebView?.let(CheresWebKitConfig::destroyWebViewSafely)
                 activeWebView = null
             }
             .show()

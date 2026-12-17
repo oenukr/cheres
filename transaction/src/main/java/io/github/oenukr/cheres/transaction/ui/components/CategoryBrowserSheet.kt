@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.CategoryOption
 import io.github.oenukr.cheres.transaction.model.TransactionIds
@@ -51,7 +51,7 @@ fun CategoryBrowserSheet(
     modifier: Modifier = Modifier,
     initialQuery: String = "",
 ) {
-    FinancistoModalBottomSheet(
+    CheresModalBottomSheet(
         onDismissRequest = onDismiss,
         expandToFillHeightWhenImeActive = true,
         modifier = modifier,
@@ -188,10 +188,10 @@ private fun CategoryRowItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile),
+        shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile),
         color = if (selected) semantic.topChipBackground else MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxWidth()
@@ -249,7 +249,7 @@ private val SampleBrowserCategories = listOf(
 @Preview(name = "Category Browser Sheet - Light", showBackground = true)
 @Composable
 private fun CategoryBrowserSheetPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

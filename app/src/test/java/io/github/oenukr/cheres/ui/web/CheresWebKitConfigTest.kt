@@ -30,53 +30,53 @@ import org.robolectric.Shadows.shadowOf
 import java.io.ByteArrayInputStream
 
 @RunWith(RobolectricTestRunner::class)
-class FinancistoWebKitConfigTest {
+class CheresWebKitConfigTest {
 
     @Test
     fun assetUrlBuildsAppAssetsHttpsUrl() {
         assertEquals(
             "https://appassets.androidplatform.net/assets/whatsnew.htm",
-            FinancistoWebKitConfig.assetUrl("whatsnew.htm"),
+            CheresWebKitConfig.assetUrl("whatsnew.htm"),
         )
         assertEquals(
             "https://appassets.androidplatform.net/assets/about.htm",
-            FinancistoWebKitConfig.assetUrl("/about.htm"),
+            CheresWebKitConfig.assetUrl("/about.htm"),
         )
     }
 
     @Test
     fun isInAppUriAllowsOnlyTrustedSchemesAndHosts() {
         assertTrue(
-            FinancistoWebKitConfig.isInAppUri(
+            CheresWebKitConfig.isInAppUri(
                 "https://appassets.androidplatform.net/assets/whatsnew.htm".toUri(),
             ),
         )
-        assertTrue(FinancistoWebKitConfig.isInAppUri("https://APPASSETS.ANDROIDPLATFORM.NET/assets/about.htm".toUri()))
+        assertTrue(CheresWebKitConfig.isInAppUri("https://APPASSETS.ANDROIDPLATFORM.NET/assets/about.htm".toUri()))
         assertTrue(
-            FinancistoWebKitConfig.isInAppUri("https://appassets.androidplatform.net/assets/privacy.htm".toUri())
+            CheresWebKitConfig.isInAppUri("https://appassets.androidplatform.net/assets/privacy.htm".toUri())
         )
 
-        assertFalse(FinancistoWebKitConfig.isInAppUri("https://financisto.com/privacy.html".toUri()))
-        assertFalse(FinancistoWebKitConfig.isInAppUri("http://FINANCISTO.COM/privacy.html".toUri()))
-        assertFalse(FinancistoWebKitConfig.isInAppUri("https://www.financisto.com/".toUri()))
+        assertFalse(CheresWebKitConfig.isInAppUri("https://financisto.com/privacy.html".toUri()))
+        assertFalse(CheresWebKitConfig.isInAppUri("http://FINANCISTO.COM/privacy.html".toUri()))
+        assertFalse(CheresWebKitConfig.isInAppUri("https://www.financisto.com/".toUri()))
 
         assertFalse(
-            FinancistoWebKitConfig.isInAppUri(
+            CheresWebKitConfig.isInAppUri(
                 "http://appassets.androidplatform.net/assets/whatsnew.htm".toUri(),
             ),
         )
-        assertFalse(FinancistoWebKitConfig.isInAppUri("file:///android_asset/whatsnew.htm".toUri()))
-        assertFalse(FinancistoWebKitConfig.isInAppUri("javascript:alert(1)".toUri()))
-        assertFalse(FinancistoWebKitConfig.isInAppUri("mailto:support@financisto.com".toUri()))
-        assertFalse(FinancistoWebKitConfig.isInAppUri("https://example.com/".toUri()))
-        assertFalse(FinancistoWebKitConfig.isInAppUri(null))
+        assertFalse(CheresWebKitConfig.isInAppUri("file:///android_asset/whatsnew.htm".toUri()))
+        assertFalse(CheresWebKitConfig.isInAppUri("javascript:alert(1)".toUri()))
+        assertFalse(CheresWebKitConfig.isInAppUri("mailto:support@financisto.com".toUri()))
+        assertFalse(CheresWebKitConfig.isInAppUri("https://example.com/".toUri()))
+        assertFalse(CheresWebKitConfig.isInAppUri(null))
     }
 
     @Test
     fun shouldOverrideUrlLoadingKeepsInAppAndRoutesExternalUris() {
         val assetLoader = createTestAssetLoader()
         val externalUris = mutableListOf<Uri>()
-        val client = FinancistoWebViewClient(
+        val client = CheresWebViewClient(
             assetLoader = assetLoader,
             onExternalUri = { uri -> externalUris.add(uri) },
         )
@@ -99,17 +99,17 @@ class FinancistoWebKitConfigTest {
             "UTF-8",
             ByteArrayInputStream("<html></html>".toByteArray()),
         )
-        val assetUri = FinancistoWebKitConfig.assetUrl("whatsnew.htm").toUri()
+        val assetUri = CheresWebKitConfig.assetUrl("whatsnew.htm").toUri()
         var interceptedPath: String? = null
         val assetLoader = WebViewAssetLoader.Builder()
-            .setDomain(FinancistoWebKitConfig.ASSET_HOST)
+            .setDomain(CheresWebKitConfig.ASSET_HOST)
             .addPathHandler("/assets/") { path ->
                 interceptedPath = path
                 expectedResponse
             }
             .build()
 
-        val client = FinancistoWebViewClient(
+        val client = CheresWebViewClient(
             assetLoader = assetLoader,
             onExternalUri = {},
         )
@@ -123,7 +123,7 @@ class FinancistoWebKitConfigTest {
     @Test
     fun createAssetLoaderResolvesBundledHtmlAsset() {
         val loader = createTestAssetLoader()
-        val response = loader.shouldInterceptRequest(FinancistoWebKitConfig.assetUrl("whatsnew.htm").toUri())
+        val response = loader.shouldInterceptRequest(CheresWebKitConfig.assetUrl("whatsnew.htm").toUri())
         assertNotNull(response)
         assertNull(loader.shouldInterceptRequest("https://example.com/assets/whatsnew.htm".toUri()))
     }
@@ -131,7 +131,7 @@ class FinancistoWebKitConfigTest {
     @Test
     fun onReceivedErrorNotifiesOnlyForMainFrame() {
         val receivedErrors = mutableListOf<Pair<Int?, String?>>()
-        val client = FinancistoWebViewClient(
+        val client = CheresWebViewClient(
             assetLoader = createTestAssetLoader(),
             onExternalUri = {},
             callbacks = WebViewCallbacks(
@@ -155,7 +155,7 @@ class FinancistoWebKitConfigTest {
     @Test
     fun onReceivedErrorHandlesNullDescriptionSafely() {
         val receivedErrors = mutableListOf<Pair<Int?, String?>>()
-        val client = FinancistoWebViewClient(
+        val client = CheresWebViewClient(
             assetLoader = createTestAssetLoader(),
             onExternalUri = {},
             callbacks = WebViewCallbacks(
@@ -171,7 +171,7 @@ class FinancistoWebKitConfigTest {
     @Test
     fun onReceivedHttpErrorNotifiesOnlyForMainFrame4xxOr5xx() {
         val errors = mutableListOf<Pair<Int?, String?>>()
-        val client = FinancistoWebViewClient(
+        val client = CheresWebViewClient(
             assetLoader = createTestAssetLoader(),
             onExternalUri = {},
             callbacks = WebViewCallbacks(
@@ -224,7 +224,7 @@ class FinancistoWebKitConfigTest {
     @Test
     fun onRenderProcessGoneDestroysWebViewInvokesCallbackAndReturnsTrue() {
         var receivedCrash: Boolean? = null
-        val client = FinancistoWebViewClient(
+        val client = CheresWebViewClient(
             assetLoader = createTestAssetLoader(),
             onExternalUri = {},
             callbacks = WebViewCallbacks(
@@ -250,8 +250,8 @@ class FinancistoWebKitConfigTest {
     fun destroyWebViewSafelyIsIdempotent() {
         val webView = mock<WebView>()
 
-        FinancistoWebKitConfig.destroyWebViewSafely(webView)
-        FinancistoWebKitConfig.destroyWebViewSafely(webView)
+        CheresWebKitConfig.destroyWebViewSafely(webView)
+        CheresWebKitConfig.destroyWebViewSafely(webView)
 
         verify(webView, times(1)).destroy()
     }
@@ -265,7 +265,7 @@ class FinancistoWebKitConfigTest {
             "mailto:support@financisto.com".toUri(),
         )
         allowedUris.forEach { uri ->
-            assertTrue("Expected $uri to be allowed", FinancistoWebKitConfig.openExternalUri(app, uri))
+            assertTrue("Expected $uri to be allowed", CheresWebKitConfig.openExternalUri(app, uri))
             val started = shadowOf(app).nextStartedActivity
             assertNotNull("Expected activity to start for $uri", started)
             assertEquals(Intent.ACTION_VIEW, started.action)
@@ -286,7 +286,7 @@ class FinancistoWebKitConfigTest {
             "intent://scan/#Intent;scheme=zxing;end".toUri(),
         )
         blockedUris.forEach { uri ->
-            assertFalse("Expected $uri to be blocked", FinancistoWebKitConfig.openExternalUri(app, uri))
+            assertFalse("Expected $uri to be blocked", CheresWebKitConfig.openExternalUri(app, uri))
             assertNull("Did not expect activity to start for $uri", shadowOf(app).nextStartedActivity)
         }
     }
@@ -305,7 +305,7 @@ class FinancistoWebKitConfigTest {
     }
 
     private fun createTestAssetLoader(): WebViewAssetLoader =
-        FinancistoWebKitConfig.createAssetLoader(RuntimeEnvironment.getApplication())
+        CheresWebKitConfig.createAssetLoader(RuntimeEnvironment.getApplication())
 
     private fun mockRequest(
         uri: Uri,

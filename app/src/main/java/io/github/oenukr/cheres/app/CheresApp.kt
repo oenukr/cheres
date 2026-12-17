@@ -8,7 +8,7 @@ import io.github.oenukr.cheres.utils.MyPreferences
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.stopKoin
 
-class FinancistoApp : Application() {
+class CheresApp : Application() {
 
     override fun onCreate() {
         init()

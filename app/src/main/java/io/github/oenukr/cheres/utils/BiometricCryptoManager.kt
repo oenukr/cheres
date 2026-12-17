@@ -23,11 +23,11 @@ import javax.crypto.SecretKey
 object BiometricCryptoManager {
 
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-    private const val KEY_ALIAS = "financisto_biometric_unlock_key"
+    private const val KEY_ALIAS = "cheres_biometric_unlock_key"
     private const val KEY_SIZE_BITS = 256
     private const val CIPHER_TRANSFORMATION =
         "${KeyProperties.KEY_ALGORITHM_AES}/${KeyProperties.BLOCK_MODE_GCM}/${KeyProperties.ENCRYPTION_PADDING_NONE}"
-    private val UNLOCK_CHALLENGE = "financisto_unlock".toByteArray(StandardCharsets.UTF_8)
+    private val UNLOCK_CHALLENGE = "cheres_unlock".toByteArray(StandardCharsets.UTF_8)
 
     fun createUnlockCryptoObject(): BiometricPrompt.CryptoObject? {
         return try {

@@ -52,7 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.TransactionMode
 
@@ -70,8 +70,8 @@ fun HeroAmountCard(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     val isEnabled = enabled && model.enabled
 
     Surface(
@@ -200,7 +200,7 @@ private fun resolveModeBadgeStyle(
     mode: TransactionMode,
     isDualCurrency: Boolean,
 ): Triple<Color, Color, String> {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     return when {
         mode == TransactionMode.TRANSFER && isDualCurrency -> Triple(
             semantic.transferContainer,
@@ -318,7 +318,7 @@ private fun DualCurrencyAmountRows(
     onOpenPrimaryCalculator: () -> Unit,
     onOpenSecondaryCalculator: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     val isTransfer = model.mode == TransactionMode.TRANSFER
     val primaryHeader = stringResource(
         if (isTransfer) R.string.tx_label_amount_out_debit else R.string.tx_label_foreign_amount,
@@ -469,8 +469,8 @@ private fun AmountRowActionButtons(
     onToggleClick: () -> Unit,
     onCalcClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onToggleClick, enabled = enabled) {
             Icon(
@@ -500,7 +500,7 @@ private fun AmountRowActionButtons(
 @Preview(name = "Hero Amount Card - Single Light", showBackground = true)
 @Composable
 private fun HeroAmountCardSingleCurrencyPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 HeroAmountCard(
@@ -531,7 +531,7 @@ private fun HeroAmountCardSingleCurrencyPreview() {
 @Preview(name = "Hero Amount Card - Dual Dark", showBackground = true)
 @Composable
 private fun HeroAmountCardDualCurrencyDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 HeroAmountCard(

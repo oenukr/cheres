@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.oenukr.cheres.R
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import kotlin.math.roundToInt
 
 private object PinScreenDefaults {
@@ -396,7 +396,7 @@ private fun resolveStatusMessage(uiState: PinUiState): String? =
 @Preview(showBackground = true)
 @Composable
 private fun PinScreenKeypadPreview() {
-    FinancistoTheme {
+    CheresTheme {
         PinScreen(
             uiState = PinUiState(
                 mode = PinAuthMode.PIN,
@@ -411,7 +411,7 @@ private fun PinScreenKeypadPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun PinScreenBiometricPreview() {
-    FinancistoTheme {
+    CheresTheme {
         PinScreen(
             uiState = PinUiState(
                 mode = PinAuthMode.BIOMETRIC,

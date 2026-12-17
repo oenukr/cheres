@@ -18,7 +18,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
 
-class FinancistoAutoBackupWorkManager(
+class CheresAutoBackupWorkManager(
     context: Context,
     workerParams: WorkerParameters,
 ) : Worker(context, workerParams), NotificationPresentation {

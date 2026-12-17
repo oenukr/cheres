@@ -35,13 +35,13 @@ import java.io.InputStream
 import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class FinancistoReceiptMediaPortTest : AbstractDbTest() {
+class CheresReceiptMediaPortTest : AbstractDbTest() {
 
-    private lateinit var mediaPort: FinancistoReceiptMediaPort
+    private lateinit var mediaPort: CheresReceiptMediaPort
 
     override fun setUp() {
         super.setUp()
-        mediaPort = FinancistoReceiptMediaPort(context, UnconfinedTestDispatcher())
+        mediaPort = CheresReceiptMediaPort(context, UnconfinedTestDispatcher())
     }
 
     @Test
@@ -170,7 +170,7 @@ class FinancistoReceiptMediaPortTest : AbstractDbTest() {
             val wrappedContext = object : ContextWrapper(context) {
                 override fun getContentResolver(): ContentResolver = failingResolver
             }
-            val guardedPort = FinancistoReceiptMediaPort(wrappedContext, UnconfinedTestDispatcher())
+            val guardedPort = CheresReceiptMediaPort(wrappedContext, UnconfinedTestDispatcher())
 
             val failingContentUri = Uri.parse(
                 "content://io.github.oenukr.cheres.test${localSecret.absolutePath}"
@@ -198,7 +198,7 @@ class FinancistoReceiptMediaPortTest : AbstractDbTest() {
 
         val callerDispatcher = ManualQueueDispatcher()
         val ioDispatcher = ManualQueueDispatcher()
-        val separatedMediaPort = FinancistoReceiptMediaPort(context, ioDispatcher)
+        val separatedMediaPort = CheresReceiptMediaPort(context, ioDispatcher)
 
         val uri = Uri.parse("content://io.github.oenukr.cheres.test/post_io_cancel_receipt.jpg")
         Shadows.shadowOf(context.contentResolver).registerInputStream(

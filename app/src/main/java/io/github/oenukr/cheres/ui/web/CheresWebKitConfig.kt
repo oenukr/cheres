@@ -20,7 +20,7 @@ import timber.log.Timber
 import java.util.Locale
 import java.util.WeakHashMap
 
-object FinancistoWebKitConfig {
+object CheresWebKitConfig {
 
     const val ASSET_HOST: String = "appassets.androidplatform.net"
     const val ASSET_BASE_URL: String = "https://$ASSET_HOST/assets/"
@@ -140,13 +140,13 @@ object FinancistoWebKitConfig {
     ): WebView {
         return WebView(context).apply {
             applySecureWebSettings(settings)
-            webViewClient = FinancistoWebViewClient(
+            webViewClient = CheresWebViewClient(
                 assetLoader = createAssetLoader(context),
                 onExternalUri = onExternalUri,
                 callbacks = callbacks,
             )
             if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_CLIENT_BASIC_USAGE)) {
-                WebViewCompat.setWebViewRenderProcessClient(this, FinancistoRenderProcessClient())
+                WebViewCompat.setWebViewRenderProcessClient(this, CheresRenderProcessClient())
             }
         }
     }

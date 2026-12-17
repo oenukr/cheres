@@ -1,6 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.financisto.detekt)
+    alias(libs.plugins.cheres.detekt)
     alias(libs.plugins.ksp)
 }
 

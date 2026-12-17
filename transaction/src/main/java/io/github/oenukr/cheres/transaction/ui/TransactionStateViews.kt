@@ -24,19 +24,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 
 @Composable
 internal fun ValidationErrorsBanner(errors: List<String>) {
     if (errors.isEmpty()) return
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(
                 color = semantic.errorContainer,
-                shape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile),
+                shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile),
             )
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),

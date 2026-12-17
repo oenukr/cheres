@@ -10,8 +10,8 @@ import io.github.oenukr.cheres.model.Project
 import io.github.oenukr.cheres.model.Transaction
 import io.github.oenukr.cheres.model.TransactionStatus
 import io.github.oenukr.cheres.rates.ExchangeRate
-import io.github.oenukr.cheres.transaction.FinancistoTransactionMapper.STORAGE_DECIMALS
-import io.github.oenukr.cheres.transaction.FinancistoTransactionMapper.rescaleMinorUnits
+import io.github.oenukr.cheres.transaction.CheresTransactionMapper.STORAGE_DECIMALS
+import io.github.oenukr.cheres.transaction.CheresTransactionMapper.rescaleMinorUnits
 import io.github.oenukr.cheres.transaction.model.EditableSplit
 import io.github.oenukr.cheres.transaction.model.LoadedTransactionRecord
 import io.github.oenukr.cheres.transaction.model.SaveTransactionCommand
@@ -27,7 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
-class FinancistoTransactionRepository(
+class CheresTransactionRepository(
     private val context: Context,
     private val db: DatabaseAdapter,
     @Suppress("InjectDispatcher")
@@ -37,13 +37,13 @@ class FinancistoTransactionRepository(
     override suspend fun loadCatalog(editingTransactionId: Long?): TransactionCatalog = withContext(ioDispatcher) {
         val editedTx = editingTransactionId?.takeIf { it > 0L }?.let { loadNormalizedParent(it) }
         TransactionCatalog(
-            accounts = FinancistoTransactionMapper.loadAccounts(context, db, editedTx),
-            currencies = FinancistoTransactionMapper.loadCurrencies(db),
-            categories = FinancistoTransactionMapper.loadCategories(db),
-            payees = FinancistoTransactionMapper.loadPayees(db, editedTx),
-            projects = FinancistoTransactionMapper.loadProjects(db, editedTx),
-            locations = FinancistoTransactionMapper.loadLocations(db, editedTx),
-            recentNotes = FinancistoTransactionMapper.queryRecentNotes(db),
+            accounts = CheresTransactionMapper.loadAccounts(context, db, editedTx),
+            currencies = CheresTransactionMapper.loadCurrencies(db),
+            categories = CheresTransactionMapper.loadCategories(db),
+            payees = CheresTransactionMapper.loadPayees(db, editedTx),
+            projects = CheresTransactionMapper.loadProjects(db, editedTx),
+            locations = CheresTransactionMapper.loadLocations(db, editedTx),
+            recentNotes = CheresTransactionMapper.queryRecentNotes(db),
         )
     }
 
@@ -105,7 +105,7 @@ class FinancistoTransactionRepository(
             }
             tx.note = command.note
             tx.dateTime = command.dateTimeMillis
-            tx.status = FinancistoTransactionMapper.toDomainStatus(command.status)
+            tx.status = CheresTransactionMapper.toDomainStatus(command.status)
             tx.attachedPicture = command.attachedPicture
             tx.isCCardPayment = if (command.isCCardPayment) 1 else 0
             tx.splits = buildSplitTransactions(command, tx.status)
@@ -178,7 +178,7 @@ class FinancistoTransactionRepository(
             },
             note = tx.note.orEmpty(),
             dateTimeMillis = tx.dateTime,
-            status = FinancistoTransactionMapper.toOption(tx.status),
+            status = CheresTransactionMapper.toOption(tx.status),
             attachedPicture = tx.attachedPicture,
             isCCardPayment = tx.isCreditCardPayment(),
             splits = editableSplits,

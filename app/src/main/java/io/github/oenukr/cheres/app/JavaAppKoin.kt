@@ -21,11 +21,11 @@ import io.github.oenukr.cheres.rates.FreeCurrencyRateDownloader
 import io.github.oenukr.cheres.rates.OpenExchangeRatesDownloader
 import io.github.oenukr.cheres.rates.WebserviceXConversionRateDownloader
 import io.github.oenukr.cheres.reports.reportsAppStateModule
-import io.github.oenukr.cheres.transaction.FinancistoDraftSessionStore
-import io.github.oenukr.cheres.transaction.FinancistoExchangeRatePort
-import io.github.oenukr.cheres.transaction.FinancistoReceiptMediaPort
-import io.github.oenukr.cheres.transaction.FinancistoTransactionPreferencesPort
-import io.github.oenukr.cheres.transaction.FinancistoTransactionRepository
+import io.github.oenukr.cheres.transaction.CheresDraftSessionStore
+import io.github.oenukr.cheres.transaction.CheresExchangeRatePort
+import io.github.oenukr.cheres.transaction.CheresReceiptMediaPort
+import io.github.oenukr.cheres.transaction.CheresTransactionPreferencesPort
+import io.github.oenukr.cheres.transaction.CheresTransactionRepository
 import io.github.oenukr.cheres.transaction.di.transactionModule
 import io.github.oenukr.cheres.transaction.port.DraftSessionStore
 import io.github.oenukr.cheres.transaction.port.ExchangeRatePort
@@ -146,11 +146,11 @@ val viewModelModule = module {
 }
 
 val transactionPortsModule = module {
-    singleOf(::FinancistoTransactionRepository) { bind<TransactionRepository>() }
-    singleOf(::FinancistoTransactionPreferencesPort) { bind<TransactionPreferencesPort>() }
-    single<FinancistoDraftSessionStore> {
+    singleOf(::CheresTransactionRepository) { bind<TransactionRepository>() }
+    singleOf(::CheresTransactionPreferencesPort) { bind<TransactionPreferencesPort>() }
+    single<CheresDraftSessionStore> {
         val syncController: AppStateSyncController = get()
-        FinancistoDraftSessionStore(
+        CheresDraftSessionStore(
             context = androidContext(),
             stateStore = get(),
             ioDispatcher = get(),
@@ -158,8 +158,8 @@ val transactionPortsModule = module {
             awaitSessionRestore = { syncController.ensureKeyRestored(AiDraftSessionKey) },
         )
     } bind DraftSessionStore::class
-    singleOf(::FinancistoExchangeRatePort) { bind<ExchangeRatePort>() }
-    singleOf(::FinancistoReceiptMediaPort) { bind<ReceiptMediaPort>() }
+    singleOf(::CheresExchangeRatePort) { bind<ExchangeRatePort>() }
+    singleOf(::CheresReceiptMediaPort) { bind<ReceiptMediaPort>() }
 }
 
 val modules = listOf(

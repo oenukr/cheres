@@ -50,7 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.ProjectOption
 import io.github.oenukr.cheres.transaction.model.TransactionMode
@@ -130,8 +130,8 @@ private fun ProjectSelectedChip(
     enabled: Boolean,
     onClear: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     InputChip(
         selected = true,
         onClick = onClear,
@@ -197,7 +197,7 @@ fun ReceiptAttachmentCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp)
-                    .clip(RoundedCornerShape(FinancistoTheme.dimens.RadiusTile)),
+                    .clip(RoundedCornerShape(CheresTheme.dimens.RadiusTile)),
             )
         }
     }
@@ -256,8 +256,8 @@ private fun ReceiptAttachmentActions(
     onBrowseClick: () -> Unit,
     onRemoveClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val buttonBorder = BorderStroke(FinancistoTheme.dimens.DefaultBorderWidth, MaterialTheme.colorScheme.outline)
+    val semantic = CheresTheme.semanticColors
+    val buttonBorder = BorderStroke(CheresTheme.dimens.DefaultBorderWidth, MaterialTheme.colorScheme.outline)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(
             onClick = onCameraClick,
@@ -304,7 +304,7 @@ fun CreditCardPaymentCard(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val cardShape = RoundedCornerShape(FinancistoTheme.dimens.RadiusFormCard)
+    val cardShape = RoundedCornerShape(CheresTheme.dimens.RadiusFormCard)
     FormFieldCardSurface(
         isActive = false,
         modifier = modifier,
@@ -360,7 +360,7 @@ fun TransactionBottomBar(
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     val secondaryLabelRes = if (isBlankNew) R.string.tx_action_save_and_new else R.string.tx_action_cancel
     val saveLabelRes = when (mode) {
         TransactionMode.TRANSFER -> R.string.tx_action_save_transfer
@@ -442,7 +442,7 @@ private val SampleProjects = listOf(
 @Preview(name = "Project & CCard Cards - Light", showBackground = true)
 @Composable
 private fun SecondaryCardsLightPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -464,7 +464,7 @@ private fun SecondaryCardsLightPreview() {
 @Preview(name = "Bottom Bar & Project - Dark", showBackground = true)
 @Composable
 private fun SecondaryCardsDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(modifier = Modifier.padding(16.dp)) {

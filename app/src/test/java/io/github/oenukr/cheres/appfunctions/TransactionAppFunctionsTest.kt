@@ -17,7 +17,7 @@ import io.github.oenukr.cheres.model.Category
 import io.github.oenukr.cheres.model.CategoryEntity
 import io.github.oenukr.cheres.model.CategoryTree
 import io.github.oenukr.cheres.model.Currency
-import io.github.oenukr.cheres.transaction.FinancistoDraftSessionStore
+import io.github.oenukr.cheres.transaction.CheresDraftSessionStore
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -901,7 +901,7 @@ class CategoryClassifierAndDatabaseAdapterTest {
         val mockAdapter = createMockDatabaseAdapter()
         val mockContext: Context = mock()
         whenever(mockContext.getSharedPreferences(any(), any())).thenReturn(mock())
-        val impl = AppFunctionDatabaseImpl(mockAdapter, FinancistoDraftSessionStore(mockContext))
+        val impl = AppFunctionDatabaseImpl(mockAdapter, CheresDraftSessionStore(mockContext))
 
         val accounts = impl.getAccounts()
         assertEquals(1, accounts.size)

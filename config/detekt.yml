@@ -411,7 +411,7 @@ Compose:
     active: true
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: 'LocalFinancistoSemanticColors'
+    allowedCompositionLocals: 'LocalCheresSemanticColors'
   CompositionLocalNaming:
     active: true
   ComputedStateNeverEqualPolicy:

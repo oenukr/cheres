@@ -41,7 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.domain.AmountScale
 import io.github.oenukr.cheres.transaction.model.AccountOption
@@ -57,7 +57,7 @@ fun AccountPickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FinancistoModalBottomSheet(
+    CheresModalBottomSheet(
         onDismissRequest = onDismiss,
         expandToFillHeightWhenImeActive = true,
         modifier = modifier,
@@ -172,7 +172,7 @@ fun CurrencyPickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FinancistoModalBottomSheet(
+    CheresModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
     ) {
@@ -232,7 +232,7 @@ fun StatusPickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FinancistoModalBottomSheet(
+    CheresModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
     ) {
@@ -280,10 +280,10 @@ private fun SelectableSheetRow(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile),
+        shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile),
         color = if (selected) semantic.topChipBackground else MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxWidth()
@@ -351,7 +351,7 @@ private val SamplePickerCurrencies = listOf(
 @Preview(name = "Account Picker Sheet - Light", showBackground = true)
 @Composable
 private fun AccountPickerSheetPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.surface) {
             AccountPickerSheetContent(
                 title = "Select Account",
@@ -366,7 +366,7 @@ private fun AccountPickerSheetPreview() {
 @Preview(name = "Currency & Status Pickers - Dark", showBackground = true)
 @Composable
 private fun CurrencyAndStatusPickerDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.surface) {
             Column {
                 CurrencyPickerSheetContent(

@@ -84,7 +84,7 @@ class PermissionsViewModelTest {
         advance()
         assertFalse(viewModel.uiState.value.isStoragePermissionGranted)
 
-        val selectedUri = "content://com.android.externalstorage.documents/tree/primary%3AFinancisto".toUri()
+        val selectedUri = "content://com.android.externalstorage.documents/tree/primary%3ACheres".toUri()
         grantedUris.add(selectedUri)
         viewModel.onBackupFolderSelected(selectedUri)
         advance()

@@ -6,7 +6,7 @@ usage() {
   echo "Checks:" >&2
   echo "  - No newly added *.java files or */src/main/res/layout*.xml files" >&2
   echo "  - No edits under app/src/main/assets/database/ unless ALLOW_DB_SCHEMA_CHANGE=true" >&2
-  echo "  - Every Gradle module in settings.gradle.kts applies financisto.detekt" >&2
+  echo "  - Every Gradle module in settings.gradle.kts applies cheres.detekt" >&2
   echo "  - No absolute local paths or OS usernames in added diff lines (suppress per line with guardrail-ignore)" >&2
   echo "Environment:" >&2
   echo "  ALLOW_DB_SCHEMA_CHANGE=true   Allow changes under app/src/main/assets/database/" >&2
@@ -263,7 +263,7 @@ if settings_text is not None:
     include_re = re.compile(r"\binclude\s*\(([^)]*)\)", re.DOTALL)
     quoted_mod_re = re.compile(r"[\x22\x27](:[^\x22\x27]+)[\x22\x27]")
     detekt_plugin_re = re.compile(
-        r"\balias\s*\(\s*libs\.plugins\.financisto\.detekt\s*\)|\bid\s*\(\s*[\x22\x27]financisto\.detekt[\x22\x27]\s*\)"
+        r"\balias\s*\(\s*libs\.plugins\.cheres\.detekt\s*\)|\bid\s*\(\s*[\x22\x27]cheres\.detekt[\x22\x27]\s*\)"
     )
 
     modules = []
@@ -291,7 +291,7 @@ if settings_text is not None:
         cleaned_build = strip_comments(build_text)
         if not detekt_plugin_re.search(cleaned_build):
             violations.append(
-                f"{build_path}: missing financisto.detekt plugin (apply alias(libs.plugins.financisto.detekt))"
+                f"{build_path}: missing cheres.detekt plugin (apply alias(libs.plugins.cheres.detekt))"
             )
 
     if violations:
@@ -300,7 +300,7 @@ PY
 )"
 
 if [[ -n "$module_plugin_violations" ]]; then
-  echo "ERROR: Every Gradle module in settings.gradle.kts must apply financisto.detekt:" >&2
+  echo "ERROR: Every Gradle module in settings.gradle.kts must apply cheres.detekt:" >&2
   while IFS= read -r v; do
     [[ -n "$v" ]] && echo "  - $v" >&2
   done <<< "$module_plugin_violations"

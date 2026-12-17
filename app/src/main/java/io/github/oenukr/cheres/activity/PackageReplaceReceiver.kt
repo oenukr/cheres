@@ -7,8 +7,8 @@ import android.content.Intent
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import io.github.oenukr.cheres.app.DependenciesHolder
-import io.github.oenukr.cheres.service.FinancistoScheduleAllWorkManager
-import io.github.oenukr.cheres.service.FinancistoScheduleAutoBackupWorkManager
+import io.github.oenukr.cheres.service.CheresScheduleAllWorkManager
+import io.github.oenukr.cheres.service.CheresScheduleAutoBackupWorkManager
 import io.github.oenukr.cheres.utils.Logger
 
 private const val PACKAGE_REPLACED = "android.intent.action.PACKAGE_REPLACED"
@@ -34,8 +34,8 @@ open class PackageReplaceReceiver : BroadcastReceiver() {
     }
 
     protected fun requestScheduleAll(context: Context) = WorkManager.getInstance(context)
-        .enqueue(OneTimeWorkRequestBuilder<FinancistoScheduleAllWorkManager>().build())
+        .enqueue(OneTimeWorkRequestBuilder<CheresScheduleAllWorkManager>().build())
 
     protected fun requestScheduleAutoBackup(context: Context) = WorkManager.getInstance(context)
-        .enqueue(OneTimeWorkRequestBuilder<FinancistoScheduleAutoBackupWorkManager>().build())
+        .enqueue(OneTimeWorkRequestBuilder<CheresScheduleAutoBackupWorkManager>().build())
 }

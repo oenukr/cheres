@@ -44,7 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.TransactionStatusOption
 import kotlinx.datetime.TimeZone
@@ -184,8 +184,8 @@ private fun TwoLineMetaChip(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     val description = if (lineTwo.isNotEmpty()) "$actionLabel: $lineOne $lineTwo" else "$actionLabel: $lineOne"
     Surface(
         onClick = onClick,
@@ -232,8 +232,8 @@ private fun StatusChip(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     val isClearedOrReconciled =
         status == TransactionStatusOption.CLEARED || status == TransactionStatusOption.RECONCILED
     val bgColor = if (isClearedOrReconciled) semantic.clearedContainer else semantic.topChipBackground
@@ -309,7 +309,7 @@ private fun formatTimeParts(
 @Preview(name = "Transaction Top Bar - Cleared Light", showBackground = true)
 @Composable
 private fun TransactionTopBarClearedPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             TransactionTopBar(
                 dateTimeMillis = 1715774400000L,
@@ -329,7 +329,7 @@ private fun TransactionTopBarClearedPreview() {
 @Preview(name = "Transaction Top Bar - Unreconciled Dark", showBackground = true)
 @Composable
 private fun TransactionTopBarUnreconciledDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             TransactionTopBar(
                 dateTimeMillis = 1715774400000L,

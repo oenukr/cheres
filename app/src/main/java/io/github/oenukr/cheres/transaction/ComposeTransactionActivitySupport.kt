@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import io.github.oenukr.cheres.R
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.db.DatabaseAdapter
 import io.github.oenukr.cheres.transaction.model.TransactionDraft
 import io.github.oenukr.cheres.transaction.model.TransactionLaunchArgs
@@ -95,7 +95,7 @@ internal fun resolveIncomingDraftAction(
 
 internal fun ComposeTransactionActivity.trySwitchToPendingAiDraft(
     draft: TransactionDraft,
-    draftSessionStore: FinancistoDraftSessionStore,
+    draftSessionStore: CheresDraftSessionStore,
 ): Boolean {
     if ((viewModel.currentEditorState.value as? TransactionUiState.Ready)?.isSaving == true) {
         return false
@@ -110,7 +110,7 @@ internal fun ComposeTransactionActivity.trySwitchToPendingAiDraft(
 
 internal fun ComposeTransactionActivity.dismissPendingAiDraft(
     draft: TransactionDraft,
-    draftSessionStore: FinancistoDraftSessionStore,
+    draftSessionStore: CheresDraftSessionStore,
     receiptMediaPort: ReceiptMediaPort,
 ) {
     pendingAiDraftPrompt = null
@@ -249,7 +249,7 @@ internal fun PendingAiDraftDialog(
     onKeepEditing: () -> Unit,
     isSwitchEnabled: Boolean = true,
 ) {
-    FinancistoTheme {
+    CheresTheme {
         AlertDialog(
             onDismissRequest = onKeepEditing,
             title = { Text(stringResource(R.string.tx_dialog_pending_ai_draft_title)) },

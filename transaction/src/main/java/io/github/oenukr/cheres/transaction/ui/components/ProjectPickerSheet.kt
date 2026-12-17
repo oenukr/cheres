@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.ProjectOption
 import io.github.oenukr.cheres.transaction.model.TransactionIds
@@ -55,7 +55,7 @@ fun ProjectPickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FinancistoModalBottomSheet(
+    CheresModalBottomSheet(
         onDismissRequest = onDismiss,
         expandToFillHeightWhenImeActive = true,
         modifier = modifier,
@@ -177,7 +177,7 @@ private fun ProjectRadioRow(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val rowShape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile)
+    val rowShape = RoundedCornerShape(CheresTheme.dimens.RadiusTile)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -214,7 +214,7 @@ private val SamplePickerProjects = listOf(
 @Preview(name = "Project Picker Sheet - Light", showBackground = true)
 @Composable
 private fun ProjectPickerSheetPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.surface) {
             ProjectPickerSheetContent(
                 projects = SamplePickerProjects,
@@ -231,7 +231,7 @@ private fun ProjectPickerSheetPreview() {
 @Preview(name = "Project Picker Sheet - Dark", showBackground = true)
 @Composable
 private fun ProjectPickerSheetDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.surface) {
             ProjectPickerSheetContent(
                 projects = SamplePickerProjects,

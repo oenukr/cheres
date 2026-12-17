@@ -1,7 +1,7 @@
-# Financisto AGENTS.md
+# Cheres AGENTS.md
 
 ## 🤖 Agent Directives
-*You are assisting with Financisto, an open-source personal finance tracker for Android. When writing or modifying code, strictly adhere to these rules:*
+*You are assisting with Cheres, an open-source personal finance tracker for Android. When writing or modifying code, strictly adhere to these rules:*
 
 - **Language:** Always use Kotlin for new files. Do not write new Java code *(new `.java` files are blocked in PR CI by `scripts/ci-guardrails.sh`)*. When modifying legacy Java files, keep changes localized or offer to convert them to Kotlin if the change is extensive.
 - **UI Paradigm:** Use Jetpack Compose for all new UI components. Only modify legacy XML layouts if fixing a bug in an existing screen *(new `*/src/main/res/layout/*.xml` files are blocked in PR CI by `scripts/ci-guardrails.sh`)*.
@@ -9,7 +9,7 @@
 - **Dependency Injection:** Use Koin. Refer to `JavaAppKoin.kt` for existing module configurations *(Dagger, `javax.inject`, and `jakarta.inject` imports are forbidden by Detekt)*.
 - **Database:** We use legacy SQLite with SQL scripts in `assets/database`. Do not modify any SQL as of now *(protected in PR CI by `scripts/ci-guardrails.sh` unless `allow-db-schema-change` is set)*.
 - **State Management:** For Compose screens, use Jetpack AppState (`androidx.appstate.transform` exposing Compose `State<T>` with `SavedStateContainer` bridged to `SavedStateHandle`, `Snapshot.withMutableSnapshot` for atomic writes, `androidx.appstate.statestore` + DataStore persistence for shared cross-component state, and `transformTest` for ViewModel unit tests). Keep `StateFlow` for legacy XML ViewModels (`MonthlyViewViewModel`, `PlannerViewModel`) and `Channel`/`Flow` for one-shot effects.
-- **Deterministic Enforcement:** Detekt (`config/detekt.yml`, including `ForbiddenImport` banning `android.os.AsyncTask`, `android.app.ListActivity`, `android.util.Log`, and Dagger/JSR-330 annotations, `GlobalCoroutineUsage`, and `Compose:` rules from `io.nlopez.compose.rules:detekt`), Konsist architectural tests (`ArchitectureKonsistTest`: Koin ViewModel/module registration, AppState vs. allowlisted `StateFlow`, no `Activity`/`View`/`Dialog` types in `ViewModel`/`Repository`, matching `*Test`), `verifyDetektConvention` (verifying every module applies `financisto.detekt`), Kover coverage floors (`:app`, `:transaction`), and `scripts/ci-guardrails.sh` (also blocking absolute local paths, OS usernames, and modules missing `financisto.detekt` in diffs) enforce these directives automatically in CI.
+- **Deterministic Enforcement:** Detekt (`config/detekt.yml`, including `ForbiddenImport` banning `android.os.AsyncTask`, `android.app.ListActivity`, `android.util.Log`, and Dagger/JSR-330 annotations, `GlobalCoroutineUsage`, and `Compose:` rules from `io.nlopez.compose.rules:detekt`), Konsist architectural tests (`ArchitectureKonsistTest`: Koin ViewModel/module registration, AppState vs. allowlisted `StateFlow`, no `Activity`/`View`/`Dialog` types in `ViewModel`/`Repository`, matching `*Test`), `verifyDetektConvention` (verifying every module applies `cheres.detekt`), Kover coverage floors (`:app`, `:transaction`), and `scripts/ci-guardrails.sh` (also blocking absolute local paths, OS usernames, and modules missing `cheres.detekt` in diffs) enforce these directives automatically in CI.
 - **Verification:** After modifying code, always verify changes by running `./gradlew verifyAll` (all modules' unit tests, `:transaction` screenshot tests, read-only Detekt across all 4 modules, and Kover verification on `:app` and `:transaction`). Run `./gradlew detektFormat` to auto-format Kotlin files across all 4 modules (or `./gradlew :app:detektFormat -PdetektFormatFiles=<comma-separated-paths>` for targeted `:app` files).
 - **Ambiguity Protocol:** If a user request conflicts with core architectural guidelines (e.g. asking for new Java code or legacy XML layouts), clarify with the user before proceeding.
 
@@ -27,7 +27,7 @@ We maintain specific operational procedures and expert personas in the `.agents/
 ---
 
 ## 📖 Project Overview
-Financisto allows users to manage multiple accounts, currencies, budgets, and transactions (transfers, scheduled, split). It supports QIF/CSV imports/exports, cloud backups (Dropbox/Google Drive), and visual reporting.
+Cheres allows users to manage multiple accounts, currencies, budgets, and transactions (transfers, scheduled, split). It supports QIF/CSV imports/exports, cloud backups (Dropbox/Google Drive), and visual reporting.
 
 ## 🛠 Tech Stack
 - **Languages:** Kotlin (Primary), Java (Legacy).
@@ -57,7 +57,7 @@ Financisto allows users to manage multiple accounts, currencies, budgets, and tr
 - `app/src/main/java`: Source code.
 - `app/src/main/res`: Android resources (legacy XML layouts, values, drawables).
 - `app/src/main/assets/database`: SQL scripts for DB creation/migration.
-- `build-logic/`: Shared Gradle convention plugins (`financisto.detekt`).
+- `build-logic/`: Shared Gradle convention plugins (`cheres.detekt`).
 - `config/detekt.yml`: Linting and formatting rules.
 - `gradle/libs.versions.toml`: Dependency version management.
 

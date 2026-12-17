@@ -6,7 +6,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import io.github.oenukr.cheres.service.DailyAutoBackupScheduler.Companion.scheduleNextAutoBackup
 
-class FinancistoScheduleAutoBackupWorkManager(
+class CheresScheduleAutoBackupWorkManager(
     context: Context,
     workerParams: WorkerParameters,
 ) : Worker(context, workerParams) {

@@ -8,8 +8,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import io.github.oenukr.cheres.BuildConfig
 import io.github.oenukr.cheres.app.DependenciesHolder
-import io.github.oenukr.cheres.service.FinancistoAutoBackupWorkManager
-import io.github.oenukr.cheres.service.FinancistoScheduleOneWorkManager
+import io.github.oenukr.cheres.service.CheresAutoBackupWorkManager
+import io.github.oenukr.cheres.service.CheresScheduleOneWorkManager
 import io.github.oenukr.cheres.service.RecurrenceScheduler
 import io.github.oenukr.cheres.utils.Logger
 import io.github.oenukr.cheres.utils.MyPreferences
@@ -45,7 +45,7 @@ class ScheduledAlarmReceiver : PackageReplaceReceiver() {
     private fun requestScheduleOne(context: Context, intent: Intent) =
         WorkManager.getInstance(context)
             .enqueue(
-                OneTimeWorkRequestBuilder<FinancistoScheduleOneWorkManager>()
+                OneTimeWorkRequestBuilder<CheresScheduleOneWorkManager>()
                     .setInputData(intent.toInputData())
                     .build()
             )
@@ -58,7 +58,7 @@ class ScheduledAlarmReceiver : PackageReplaceReceiver() {
         .build()
 
     private fun requestAutoBackup(context: Context) = WorkManager.getInstance(context)
-        .enqueue(OneTimeWorkRequestBuilder<FinancistoAutoBackupWorkManager>().build())
+        .enqueue(OneTimeWorkRequestBuilder<CheresAutoBackupWorkManager>().build())
 
     companion object {
         const val ACTION_SCHEDULED_ALARM: String = "${BuildConfig.APPLICATION_ID}.SCHEDULED_ALARM"

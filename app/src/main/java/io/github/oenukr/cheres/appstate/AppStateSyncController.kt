@@ -236,7 +236,7 @@ class AppStateSyncController(
     }
 
     private companion object {
-        const val DATA_STORE_FILE_NAME = "financisto_app_state.json"
+        const val DATA_STORE_FILE_NAME = "cheres_app_state.json"
         const val INITIAL_RETRY_DELAY_MS = 250L
         const val MAX_RETRY_DELAY_MS = 16_000L
         const val MAX_BACKOFF_SHIFT = 6

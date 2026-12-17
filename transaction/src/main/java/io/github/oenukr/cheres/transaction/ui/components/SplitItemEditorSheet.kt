@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.domain.AmountScale
 import io.github.oenukr.cheres.transaction.model.CategoryOption
@@ -107,7 +107,7 @@ fun SplitItemEditorSheet(
     cachedDraft: SplitEditorDraft? = null,
     onDraftChanged: (SplitEditorDraft) -> Unit = {},
 ) {
-    FinancistoModalBottomSheet(
+    CheresModalBottomSheet(
         onDismissRequest = onDismiss,
         dismissEnabled = enabled,
         skipPartiallyExpanded = true,
@@ -502,8 +502,8 @@ private fun SplitFieldPickerRow(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(FinancistoTheme.dimens.RadiusTile),
-        color = FinancistoTheme.semanticColors.pillSurface,
+        shape = RoundedCornerShape(CheresTheme.dimens.RadiusTile),
+        color = CheresTheme.semanticColors.pillSurface,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -579,7 +579,7 @@ private val SampleEditableSplit = EditableSplit(
 @Preview(name = "Split Item Editor Sheet - Dark", showBackground = true)
 @Composable
 private fun SplitItemEditorSheetDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

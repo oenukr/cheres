@@ -42,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.oenukr.cheres.core.designsystem.theme.FinancistoTheme
+import io.github.oenukr.cheres.core.designsystem.theme.CheresTheme
 import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.domain.AmountScale
 import io.github.oenukr.cheres.transaction.model.AccountOption
@@ -108,8 +108,8 @@ fun TransferAccountsGroupCard(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -147,8 +147,8 @@ private fun CompactSelectorPill(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -211,7 +211,7 @@ private fun TransferAccountRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val dimens = FinancistoTheme.dimens
+    val dimens = CheresTheme.dimens
     val tileBg = if (isDestination) {
         MaterialTheme.colorScheme.primary
     } else {
@@ -298,7 +298,7 @@ private fun TransferAccountTrailing(
     account: AccountOption?,
     deltaMinor: Long?,
 ) {
-    val semantic = FinancistoTheme.semanticColors
+    val semantic = CheresTheme.semanticColors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -335,8 +335,8 @@ private fun SwapConduitRow(
     onSwapClick: () -> Unit,
     enabled: Boolean,
 ) {
-    val semantic = FinancistoTheme.semanticColors
-    val dimens = FinancistoTheme.dimens
+    val semantic = CheresTheme.semanticColors
+    val dimens = CheresTheme.dimens
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -381,7 +381,7 @@ private fun SwapConduitRow(
 @Preview(name = "Single Account & Currency Pills - Light", showBackground = true)
 @Composable
 private fun SingleAccountAndCurrencyPillsPreview() {
-    FinancistoTheme {
+    CheresTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 SingleAccountAndCurrencyPills(
@@ -408,7 +408,7 @@ private fun SingleAccountAndCurrencyPillsPreview() {
 @Preview(name = "Transfer Accounts Group Card - Dark", showBackground = true)
 @Composable
 private fun TransferAccountsGroupCardDarkPreview() {
-    FinancistoTheme(darkTheme = true) {
+    CheresTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.padding(16.dp)) {
                 TransferAccountsGroupCard(

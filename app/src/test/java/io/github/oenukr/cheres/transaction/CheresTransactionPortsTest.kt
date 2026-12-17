@@ -57,10 +57,10 @@ import java.io.IOException
 import java.nio.file.Files
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class FinancistoTransactionPortsTest : AbstractDbTest() {
+class CheresTransactionPortsTest : AbstractDbTest() {
 
     private fun clearLegacyDraftPrefs() {
-        context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
             .edit(commit = true) { clear() }
     }
 
@@ -81,8 +81,8 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     fun markDraftSavedUpdatesStateStoreAtomicallyDeduplicatesAndCapsHistory() = runTest {
         clearLegacyDraftPrefs()
         val stateStore = StateStore()
-        val store = FinancistoDraftSessionStore(context, stateStore, UnconfinedTestDispatcher())
-        val totalDrafts = FinancistoDraftSessionStore.MAX_SAVED_DRAFTS + 5
+        val store = CheresDraftSessionStore(context, stateStore, UnconfinedTestDispatcher())
+        val totalDrafts = CheresDraftSessionStore.MAX_SAVED_DRAFTS + 5
 
         for (index in 1..totalDrafts) {
             store.markDraftSaved("draft-$index", index.toLong() * 10L)
@@ -102,7 +102,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
         assertEquals(777L, store.getSavedTransactionId("draft-pending"))
 
         val history = store.sessionState.value.savedHistory
-        assertEquals(FinancistoDraftSessionStore.MAX_SAVED_DRAFTS, history.size)
+        assertEquals(CheresDraftSessionStore.MAX_SAVED_DRAFTS, history.size)
         assertEquals(1, history.count { it.draftId == "draft-6" })
         assertEquals(999L, store.getSavedTransactionId("draft-6"))
         assertNull(store.getSavedTransactionId("draft-1"))
@@ -110,7 +110,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
 
     @Test
     fun draftSessionStoreMigratesLegacySharedPreferencesOnceAndClearsThem() = runTest {
-        val rawPrefs = context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+        val rawPrefs = context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
         val pendingJson =
             """{"draftId":"legacy-pending","mode":"EXPENSE","amountMinor":2500,""" +
                 """"fromAccountId":1,"dateTimeMillis":1700000000000}"""
@@ -118,19 +118,19 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
             """[{"draftId":"legacy-1","transactionId":11},{"draftId":"legacy-1","transactionId":22}]"""
         rawPrefs.edit(commit = true) {
             clear()
-            putString(FinancistoDraftSessionStore.KEY_PENDING_DRAFT, pendingJson)
-            putString(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS, historyJson)
+            putString(CheresDraftSessionStore.KEY_PENDING_DRAFT, pendingJson)
+            putString(CheresDraftSessionStore.KEY_SAVED_DRAFTS, historyJson)
         }
 
         val stateStore = StateStore()
-        val store = FinancistoDraftSessionStore(context, stateStore, UnconfinedTestDispatcher())
+        val store = CheresDraftSessionStore(context, stateStore, UnconfinedTestDispatcher())
         assertEquals(22L, store.getSavedTransactionId("legacy-1"))
         assertEquals("legacy-pending", store.peekPendingAutoOpenDraft()?.draftId)
         assertTrue("Legacy SharedPreferences should be cleared after migration", rawPrefs.all.isEmpty())
 
         // Even if legacy prefs are repopulated later, migration does not re-run.
         rawPrefs.edit(commit = true) {
-            putString(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS, """[{"draftId":"stale","transactionId":33}]""")
+            putString(CheresDraftSessionStore.KEY_SAVED_DRAFTS, """[{"draftId":"stale","transactionId":33}]""")
         }
         assertNull(store.getSavedTransactionId("stale"))
         clearLegacyDraftPrefs()
@@ -141,12 +141,12 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     fun draftSessionStorePersistsRoundTripThroughSyncToDataStore() = runBlocking {
         clearLegacyDraftPrefs()
         val tempDir = Files.createTempDirectory("appstate-sync-test").toFile()
-        val dataStoreFile = File(tempDir, "financisto_app_state.json")
+        val dataStoreFile = File(tempDir, "cheres_app_state.json")
         val scope1 = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val scope2 = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             val stateStore1 = StateStore()
-            val draftStore1 = FinancistoDraftSessionStore(context, stateStore1, Dispatchers.IO)
+            val draftStore1 = CheresDraftSessionStore(context, stateStore1, Dispatchers.IO)
             val syncJob1 = scope1.launch {
                 stateStore1.syncToDataStore(path = dataStoreFile.absolutePath, coroutineScope = scope1)
             }
@@ -167,7 +167,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
             scope1.coroutineContext[Job]?.join()
 
             val stateStore2 = StateStore()
-            val draftStore2 = FinancistoDraftSessionStore(context, stateStore2, Dispatchers.IO)
+            val draftStore2 = CheresDraftSessionStore(context, stateStore2, Dispatchers.IO)
             val syncJob2 = scope2.launch {
                 stateStore2.syncToDataStore(path = dataStoreFile.absolutePath, coroutineScope = scope2)
             }
@@ -197,7 +197,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     @Test
     fun savePendingDraftDeletesOverwrittenUnopenedDraftReceiptOnlyWhenOrphaned() = runTest {
         clearLegacyDraftPrefs()
-        val store = FinancistoDraftSessionStore(context, StateStore(), UnconfinedTestDispatcher())
+        val store = CheresDraftSessionStore(context, StateStore(), UnconfinedTestDispatcher())
         val orphanFileName = "ports_test_orphan_1.jpg"
         val savedFileName = "ports_test_saved_2.jpg"
         val sharedFileName = "ports_test_shared_3.jpg"
@@ -241,7 +241,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
         `when`(failingQueryDb.db()).thenReturn(failingSqlDb)
         `when`(failingSqlDb.rawQuery(anyString(), any())).thenThrow(SQLiteException("Simulated notes query failure"))
 
-        val repo = FinancistoTransactionRepository(context, failingQueryDb, UnconfinedTestDispatcher())
+        val repo = CheresTransactionRepository(context, failingQueryDb, UnconfinedTestDispatcher())
         val catalog = repo.loadCatalog(editingTransactionId = null)
         assertTrue(catalog.recentNotes.isEmpty())
 
@@ -252,7 +252,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
         `when`(cursorSqlDb.rawQuery(anyString(), any())).thenReturn(failingCursor)
         `when`(failingCursor.moveToNext()).thenThrow(SQLiteException("Simulated cursor failure"))
 
-        assertEquals(emptyList<String>(), FinancistoTransactionMapper.queryRecentNotes(failingCursorDb))
+        assertEquals(emptyList<String>(), CheresTransactionMapper.queryRecentNotes(failingCursorDb))
         verify(failingCursor).close()
     }
 
@@ -281,7 +281,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
         val usd = CurrencyBuilder.withDb(db).name("USD").title("Dollar").symbol("$").create()
         CurrencyCache.initialize(db)
 
-        val port = FinancistoExchangeRatePort(context, db, UnconfinedTestDispatcher())
+        val port = CheresExchangeRatePort(context, db, UnconfinedTestDispatcher())
         val unknownSourceResult = port.fetchLiveRate(-1L, usd.id)
         assertTrue(unknownSourceResult.isFailure)
         assertTrue(unknownSourceResult.exceptionOrNull() is IllegalArgumentException)
@@ -294,16 +294,16 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     @Test
     fun legacyMigrationKeepsPrefsIntactOnPersistFailureAndRetriesOnNextCall() = runTest {
         clearLegacyDraftPrefs()
-        val legacyPrefs = context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
         val json = kotlinx.serialization.json.Json { encodeDefaults = true }
         val legacyDraft = sampleDraft("draft-legacy-retry", amountMinor = 1900L)
         legacyPrefs.edit(commit = true) {
-            putString(FinancistoDraftSessionStore.KEY_PENDING_DRAFT, json.encodeToString(legacyDraft))
+            putString(CheresDraftSessionStore.KEY_PENDING_DRAFT, json.encodeToString(legacyDraft))
         }
 
         var shouldFail = true
         val persistedStates = mutableListOf<AiDraftSessionState>()
-        val store = FinancistoDraftSessionStore(
+        val store = CheresDraftSessionStore(
             context = context,
             stateStore = StateStore(),
             ioDispatcher = UnconfinedTestDispatcher(),
@@ -316,12 +316,12 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
         )
 
         assertNull(store.peekPendingAutoOpenDraft())
-        assertTrue(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_PENDING_DRAFT))
+        assertTrue(legacyPrefs.contains(CheresDraftSessionStore.KEY_PENDING_DRAFT))
 
         shouldFail = false
         val migrated = store.peekPendingAutoOpenDraft()
         assertEquals(legacyDraft, migrated)
-        assertFalse(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_PENDING_DRAFT))
+        assertFalse(legacyPrefs.contains(CheresDraftSessionStore.KEY_PENDING_DRAFT))
         assertEquals(1, persistedStates.size)
         assertEquals(legacyDraft, persistedStates.single().pendingDraft)
     }
@@ -330,7 +330,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     fun savePendingDraftRetainsPreviousDraftAndOrphanReceiptWhenPersistFails() = runTest {
         clearLegacyDraftPrefs()
         var shouldFail = false
-        val store = FinancistoDraftSessionStore(
+        val store = CheresDraftSessionStore(
             context = context,
             stateStore = StateStore(),
             ioDispatcher = UnconfinedTestDispatcher(),
@@ -368,16 +368,16 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     @Test
     fun legacySavedHistoryMigrationFailurePropagatesAndRetriesWithoutReturningDefaultNull() = runTest {
         clearLegacyDraftPrefs()
-        val legacyPrefs = context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
         val json = kotlinx.serialization.json.Json { encodeDefaults = true }
         val legacyHistory = listOf(SavedDraftEntry(draftId = "legacy-tx-1", transactionId = 42L))
         legacyPrefs.edit(commit = true) {
-            putString(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS, json.encodeToString(legacyHistory))
+            putString(CheresDraftSessionStore.KEY_SAVED_DRAFTS, json.encodeToString(legacyHistory))
         }
 
         var shouldFail = true
         val persistedStates = mutableListOf<AiDraftSessionState>()
-        val store = FinancistoDraftSessionStore(
+        val store = CheresDraftSessionStore(
             context = context,
             stateStore = StateStore(),
             ioDispatcher = UnconfinedTestDispatcher(),
@@ -391,11 +391,11 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
 
         val failure = runCatching { store.getSavedTransactionId("legacy-tx-1") }.exceptionOrNull()
         assertTrue(failure is IOException)
-        assertTrue(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS))
+        assertTrue(legacyPrefs.contains(CheresDraftSessionStore.KEY_SAVED_DRAFTS))
 
         shouldFail = false
         assertEquals(42L, store.getSavedTransactionId("legacy-tx-1"))
-        assertFalse(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS))
+        assertFalse(legacyPrefs.contains(CheresDraftSessionStore.KEY_SAVED_DRAFTS))
         assertEquals(1, persistedStates.size)
         assertEquals(legacyHistory, persistedStates.single().savedHistory)
     }
@@ -407,7 +407,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val stateStore = StateStore()
         val restoreGate = CompletableDeferred<Unit>()
-        val store = FinancistoDraftSessionStore(
+        val store = CheresDraftSessionStore(
             context = context,
             stateStore = stateStore,
             ioDispatcher = dispatcher,
@@ -438,7 +438,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
         clearLegacyDraftPrefs()
         var shouldFail = true
         val persistedStates = mutableListOf<AiDraftSessionState>()
-        val store = FinancistoDraftSessionStore(
+        val store = CheresDraftSessionStore(
             context = context,
             stateStore = StateStore(),
             ioDispatcher = UnconfinedTestDispatcher(),
@@ -466,18 +466,18 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     @Test
     fun autoOpenDraftHelpersLeaveLegacyPrefsIntactOnRestoreFailureAndMigrateWhenNoModernStateExists() = runTest {
         clearLegacyDraftPrefs()
-        val legacyPrefs = context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
         val json = kotlinx.serialization.json.Json { encodeDefaults = true }
         val legacyDraft = sampleDraft("draft-auto-legacy", amountMinor = 2100L)
         val legacyHistory = listOf(SavedDraftEntry("saved-auto-legacy", 64L))
         legacyPrefs.edit(commit = true) {
-            putString(FinancistoDraftSessionStore.KEY_PENDING_DRAFT, json.encodeToString(legacyDraft))
-            putString(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS, json.encodeToString(legacyHistory))
+            putString(CheresDraftSessionStore.KEY_PENDING_DRAFT, json.encodeToString(legacyDraft))
+            putString(CheresDraftSessionStore.KEY_SAVED_DRAFTS, json.encodeToString(legacyHistory))
         }
 
         var shouldFailRestore = true
         val persistedStates = mutableListOf<AiDraftSessionState>()
-        val store = FinancistoDraftSessionStore(
+        val store = CheresDraftSessionStore(
             context = context,
             stateStore = StateStore(),
             ioDispatcher = UnconfinedTestDispatcher(),
@@ -490,14 +490,14 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
         assertNull(store.peekPendingAutoOpenDraft())
         assertNull(store.consumePendingAutoOpenDraft())
         store.clearPendingAutoOpenDraft(legacyDraft.draftId)
-        assertTrue(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_PENDING_DRAFT))
-        assertTrue(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS))
+        assertTrue(legacyPrefs.contains(CheresDraftSessionStore.KEY_PENDING_DRAFT))
+        assertTrue(legacyPrefs.contains(CheresDraftSessionStore.KEY_SAVED_DRAFTS))
         assertTrue(persistedStates.isEmpty())
 
         shouldFailRestore = false
         assertEquals(legacyDraft, store.peekPendingAutoOpenDraft())
-        assertFalse(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_PENDING_DRAFT))
-        assertFalse(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_SAVED_DRAFTS))
+        assertFalse(legacyPrefs.contains(CheresDraftSessionStore.KEY_PENDING_DRAFT))
+        assertFalse(legacyPrefs.contains(CheresDraftSessionStore.KEY_SAVED_DRAFTS))
         assertEquals(64L, store.getSavedTransactionId("saved-auto-legacy"))
         assertEquals(legacyDraft, store.consumePendingAutoOpenDraft())
         assertNull(store.peekPendingAutoOpenDraft())
@@ -506,17 +506,17 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
     @Test
     fun autoOpenDraftHelpersAwaitModernRestoreBeforeLegacyMigration() = runTest {
         clearLegacyDraftPrefs()
-        val legacyPrefs = context.getSharedPreferences(FinancistoDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences(CheresDraftSessionStore.PREFS_NAME, Context.MODE_PRIVATE)
         val json = kotlinx.serialization.json.Json { encodeDefaults = true }
         val staleLegacyDraft = sampleDraft("draft-stale-legacy", amountMinor = 1000L)
         val modernDraft = sampleDraft("draft-modern-restored", amountMinor = 3500L)
         legacyPrefs.edit(commit = true) {
-            putString(FinancistoDraftSessionStore.KEY_PENDING_DRAFT, json.encodeToString(staleLegacyDraft))
+            putString(CheresDraftSessionStore.KEY_PENDING_DRAFT, json.encodeToString(staleLegacyDraft))
         }
 
         val stateStore = StateStore()
         var restoredOnce = false
-        val store = FinancistoDraftSessionStore(
+        val store = CheresDraftSessionStore(
             context = context,
             stateStore = stateStore,
             ioDispatcher = UnconfinedTestDispatcher(),
@@ -538,7 +538,7 @@ class FinancistoTransactionPortsTest : AbstractDbTest() {
 
         assertEquals(modernDraft, store.peekPendingAutoOpenDraft())
         assertEquals(91L, store.getSavedTransactionId("modern-saved"))
-        assertFalse(legacyPrefs.contains(FinancistoDraftSessionStore.KEY_PENDING_DRAFT))
+        assertFalse(legacyPrefs.contains(CheresDraftSessionStore.KEY_PENDING_DRAFT))
         store.clearPendingAutoOpenDraft(modernDraft.draftId)
         assertNull(store.peekPendingAutoOpenDraft())
     }
