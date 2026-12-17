@@ -14,6 +14,8 @@ import java.util.UUID
 object PicturesUtil {
 
     private val PICTURES_DIR: File =
+        File(Environment.getExternalStorageDirectory(), "cheres/pictures")
+    private val LEGACY_FINANCISTO_PICTURES_DIR: File =
         File(Environment.getExternalStorageDirectory(), "financisto/pictures")
     private val LEGACY_PICTURES_DIR: File =
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
@@ -32,7 +34,12 @@ object PicturesUtil {
 
         var file = File(PICTURES_DIR, pictureFileName)
         if (fallbackToLegacy && !file.exists()) {
-            file = File(LEGACY_PICTURES_DIR, pictureFileName)
+            val legacyFinancistoFile = File(LEGACY_FINANCISTO_PICTURES_DIR, pictureFileName)
+            file = if (legacyFinancistoFile.exists()) {
+                legacyFinancistoFile
+            } else {
+                File(LEGACY_PICTURES_DIR, pictureFileName)
+            }
         }
         return file
     }

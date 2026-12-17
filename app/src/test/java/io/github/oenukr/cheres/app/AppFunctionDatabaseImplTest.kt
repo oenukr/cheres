@@ -152,7 +152,7 @@ class AppFunctionDatabaseImplTest : AbstractDbTest() {
             assertNull(appDb.saveReceiptPicture(fileUri))
             assertNull(appDb.extractReceiptImageDateTime(fileUri))
 
-            val ownProviderUri = Uri.parse("content://${context.packageName}/financisto/secret.jpg")
+            val ownProviderUri = Uri.parse("content://${context.packageName}/cheres/secret.jpg")
             Shadows.shadowOf(context.contentResolver).registerInputStream(
                 ownProviderUri,
                 ByteArrayInputStream(byteArrayOf(0x01, 0x02, 0x03)),
