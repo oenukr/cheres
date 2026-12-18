@@ -36,7 +36,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +57,12 @@ import io.github.oenukr.cheres.transaction.R
 import io.github.oenukr.cheres.transaction.model.TransactionMode
 
 private val HeroRowBringIntoViewMargin = 16.dp
+
+private data class ModeBadgeStyle(
+    val bgColor: Color,
+    val textColor: Color,
+    val label: String,
+)
 
 @Composable
 fun HeroAmountCard(
@@ -147,7 +153,7 @@ private fun ModeSelectorBadge(
     onSwitchMode: (TransactionMode) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    LaunchedEffect(enabled) {
+    SideEffect(enabled) {
         if (!enabled) expanded = false
     }
     val (bgColor, textColor, label) = resolveModeBadgeStyle(mode, isDualCurrency)
@@ -199,25 +205,25 @@ private fun ModeSelectorBadge(
 private fun resolveModeBadgeStyle(
     mode: TransactionMode,
     isDualCurrency: Boolean,
-): Triple<Color, Color, String> {
+): ModeBadgeStyle {
     val semantic = CheresTheme.semanticColors
     return when {
-        mode == TransactionMode.TRANSFER && isDualCurrency -> Triple(
+        mode == TransactionMode.TRANSFER && isDualCurrency -> ModeBadgeStyle(
             semantic.transferContainer,
             semantic.onTransferContainer,
             stringResource(R.string.tx_mode_currency_transfer),
         )
-        mode == TransactionMode.TRANSFER -> Triple(
+        mode == TransactionMode.TRANSFER -> ModeBadgeStyle(
             semantic.transferContainer,
             semantic.onTransferContainer,
             stringResource(R.string.tx_mode_transfer),
         )
-        mode == TransactionMode.INCOME -> Triple(
+        mode == TransactionMode.INCOME -> ModeBadgeStyle(
             semantic.incomeContainer,
             semantic.onIncomeContainer,
             stringResource(R.string.tx_mode_income),
         )
-        else -> Triple(
+        else -> ModeBadgeStyle(
             semantic.expenseContainer,
             semantic.onExpenseContainer,
             stringResource(R.string.tx_mode_expense),

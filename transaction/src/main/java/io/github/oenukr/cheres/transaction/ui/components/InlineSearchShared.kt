@@ -50,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -219,14 +220,15 @@ fun rememberSyncedTextFieldState(
     val latestOnValueChanged by rememberUpdatedState(onValueChanged)
     val tracker = remember(state) { SyncedTextFieldTracker(initialText = state.text.toString()) }
 
-    LaunchedEffect(value) {
+    SideEffect(value) {
         if (tracker.consumeEchoOrExternal(value, state.text.toString())) {
             state.setTextAndPlaceCursorAtEnd(value)
         }
     }
 
-    LaunchedEffect(tracker.reconcileToken) {
-        if (tracker.reconcileToken > 0) {
+    val reconcileToken = tracker.reconcileToken
+    if (reconcileToken > 0) {
+        LaunchedEffect(reconcileToken) {
             withFrameNanos { }
             if (latestValue == state.text.toString() && tracker.pendingEmitted.lastOrNull() == latestValue) {
                 tracker.pendingEmitted.clear()
@@ -275,7 +277,7 @@ fun LeadingIconTile(
         targetValue = if (isActive) 1f else 0f,
         label = "iconTileMorph",
     )
-    val tileShape = remember {
+    val tileShape = remember(dimens.RadiusTile) {
         MorphPolygonShape(
             start = PolygonShape.rectangle(
                 CornerRounding.dp(dimens.RadiusTile, smoothing = TileCornerSmoothing),

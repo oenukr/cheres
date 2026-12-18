@@ -82,7 +82,7 @@ fun ProjectPickerSheetContent(
     modifier: Modifier = Modifier,
 ) {
     val newNameState = rememberTextFieldState(initialText = pendingProjectName.orEmpty())
-    val canCreateProject by remember { computedStateOf { newNameState.text.toString().trim().isNotEmpty() } }
+    val canCreateProject by remember { computedStateOf { newNameState.text.isNotBlank() } }
     val selectableProjects = remember(projects) { projects.filter { it.id > 0L } }
     val dismissImeAndRun = rememberImeDismissRunner()
 
@@ -124,14 +124,14 @@ private fun ProjectOptionsLazyList(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier = modifier) {
-        item(key = TransactionIds.NO_PROJECT_ID) {
+        item(key = TransactionIds.NO_PROJECT_ID, contentType = "project_row") {
             ProjectRadioRow(
                 title = stringResource(R.string.tx_placeholder_no_project),
                 selected = selectedProjectId == TransactionIds.NO_PROJECT_ID && pendingProjectName == null,
                 onClick = { onSelectProject(TransactionIds.NO_PROJECT_ID) },
             )
         }
-        items(selectableProjects, key = { it.id }) { proj ->
+        items(selectableProjects, key = { it.id }, contentType = { "project_row" }) { proj ->
             val title = if (proj.isActive) {
                 proj.title
             } else {

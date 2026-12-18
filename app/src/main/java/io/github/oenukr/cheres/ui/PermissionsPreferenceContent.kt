@@ -131,11 +131,12 @@ private fun Contacts() {
     val contactsPermissionState = rememberPermissionState(
         android.Manifest.permission.GET_ACCOUNTS
     )
+    val isGranted = contactsPermissionState.status.isGranted
     PermissionBlock(
         title = stringResource(R.string.request_permissions_get_accounts_title),
         description = stringResource(R.string.request_permissions_get_accounts_description),
-        isSwitchChecked = contactsPermissionState.status.isGranted,
-        isSwitchDisabled = contactsPermissionState.status.isGranted,
+        isSwitchChecked = isGranted,
+        isSwitchDisabled = isGranted,
         onSwitch = { contactsPermissionState.launchPermissionRequest() },
     )
 }
@@ -146,11 +147,12 @@ private fun Camera() {
     val cameraPermissionState = rememberPermissionState(
         android.Manifest.permission.CAMERA
     )
+    val isGranted = cameraPermissionState.status.isGranted
     PermissionBlock(
         title = stringResource(R.string.request_permissions_camera_title),
         description = stringResource(R.string.request_permissions_camera_description),
-        isSwitchChecked = cameraPermissionState.status.isGranted,
-        isSwitchDisabled = cameraPermissionState.status.isGranted,
+        isSwitchChecked = isGranted,
+        isSwitchDisabled = isGranted,
         onSwitch = { cameraPermissionState.launchPermissionRequest() },
     )
 }
@@ -161,11 +163,12 @@ private fun Sms() {
     val smsPermissionState = rememberPermissionState(
         android.Manifest.permission.RECEIVE_SMS
     )
+    val isGranted = smsPermissionState.status.isGranted
     PermissionBlock(
         title = stringResource(R.string.request_permissions_receive_sms_title),
         description = stringResource(R.string.request_permissions_receive_sms_description),
-        isSwitchChecked = smsPermissionState.status.isGranted,
-        isSwitchDisabled = smsPermissionState.status.isGranted,
+        isSwitchChecked = isGranted,
+        isSwitchDisabled = isGranted,
         onSwitch = { smsPermissionState.launchPermissionRequest() },
     )
 }

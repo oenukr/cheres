@@ -12,7 +12,7 @@ import androidx.biometric.AuthenticationResultCallback
 import androidx.biometric.AuthenticationResultLauncher
 import androidx.biometric.compose.rememberAuthenticationLauncher
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -110,8 +110,8 @@ class PinActivity : ComponentActivity() {
             },
         )
 
-        LaunchedEffect(uiState.mode, uiState.biometricPromptNonce) {
-            if (uiState.mode == PinAuthMode.BIOMETRIC && uiState.biometricPromptNonce > 0) {
+        if (uiState.mode == PinAuthMode.BIOMETRIC && uiState.biometricPromptNonce > 0) {
+            SideEffect(uiState.mode, uiState.biometricPromptNonce) {
                 launchBiometricPrompt(
                     uiState = uiState,
                     authLauncher = authLauncher,

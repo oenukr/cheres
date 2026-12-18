@@ -9,9 +9,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.view.WindowCompat
@@ -37,6 +38,7 @@ import io.github.oenukr.cheres.utils.PinProtection
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
@@ -135,15 +137,25 @@ class ComposeTransactionActivity : ComponentActivity() {
         setContent {
             val uiState by viewModel.uiState
             val draftSession by draftSessionStore.sessionState
-            LaunchedEffect(draftSession.pendingDraft?.draftId, draftSession.savedHistory, uiState) {
-                surfacePendingAiDraftIfReady(
-                    pendingDraft = draftSession.pendingDraft,
-                    uiState = uiState,
-                )
+            val pendingDraft = draftSession.pendingDraft
+            val canSurfaceDraftState = uiState !is TransactionUiState.Loading &&
+                uiState !is TransactionUiState.PinLockedMask
+            if (pendingDraft != null && canSurfaceDraftState) {
+                SideEffect(pendingDraft.draftId, draftSession.savedHistory, canSurfaceDraftState) {
+                    surfacePendingAiDraftIfReady(
+                        pendingDraft = pendingDraft,
+                        uiState = uiState,
+                    )
+                }
+            }
+            val resolveReceiptPath = remember(receiptMediaPort, ioDispatcher) {
+                suspend { fileName: String ->
+                    withContext(ioDispatcher) { receiptMediaPort.resolveFilePath(fileName) }
+                }
             }
             TransactionScreen(
                 uiState = uiState,
-                resolveReceiptPath = receiptMediaPort::resolveFilePath,
+                resolveReceiptPath = resolveReceiptPath,
                 onIntent = { viewModel.onIntent(it) },
                 onCloseRequested = {
                     if ((viewModel.uiState.value as? TransactionUiState.Ready)?.isSaving != true) {

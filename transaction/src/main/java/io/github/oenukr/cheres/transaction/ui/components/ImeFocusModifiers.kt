@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -29,6 +30,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val DefaultBringIntoViewMargin = 12.dp
 
@@ -82,10 +85,41 @@ internal class ImeBringIntoViewState(
     var containerSize by mutableStateOf(IntSize.Zero)
 }
 
+private data class ImeBringIntoViewSnapshot(
+    val isFocused: Boolean,
+    val isImeSettledOpen: Boolean,
+    val containerSize: IntSize,
+)
+
 private class ImeBringIntoViewTracker {
     var wasFocused: Boolean = false
     var wasImeSettledOpen: Boolean = false
     var lastRequestedHeightPx: Int = 0
+
+    fun shouldRequest(snapshot: ImeBringIntoViewSnapshot): Boolean {
+        val currentHeightPx = snapshot.containerSize.height
+        if (!snapshot.isFocused) {
+            wasFocused = false
+            wasImeSettledOpen = snapshot.isImeSettledOpen
+            lastRequestedHeightPx = currentHeightPx
+            return false
+        }
+        val focusJustGained = !wasFocused
+        val imeJustSettled = snapshot.isImeSettledOpen && !wasImeSettledOpen
+        val shouldRequest = shouldRequestBringIntoView(
+            isFocused = true,
+            currentHeightPx = currentHeightPx,
+            lastRequestedHeightPx = lastRequestedHeightPx,
+            focusJustGained = focusJustGained,
+            imeJustSettled = imeJustSettled,
+        )
+        wasFocused = true
+        wasImeSettledOpen = snapshot.isImeSettledOpen
+        if (shouldRequest) {
+            lastRequestedHeightPx = currentHeightPx
+        }
+        return shouldRequest
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -102,35 +136,27 @@ internal fun rememberImeBringIntoViewState(
         )
     }
     val tracker = remember(state) { ImeBringIntoViewTracker() }
-    val imeBottomPx = WindowInsets.ime.getBottom(density)
-    val imeTargetBottomPx = WindowInsets.imeAnimationTarget.getBottom(density)
-    val isImeSettledOpen = imeBottomPx > 0 && imeBottomPx >= imeTargetBottomPx
+    val ime = WindowInsets.ime
+    val imeAnimationTarget = WindowInsets.imeAnimationTarget
 
-    LaunchedEffect(state.isFocused, isImeSettledOpen, state.containerSize) {
-        val currentHeightPx = state.containerSize.height
-        if (!state.isFocused) {
-            tracker.wasFocused = false
-            tracker.wasImeSettledOpen = isImeSettledOpen
-            tracker.lastRequestedHeightPx = currentHeightPx
-        } else {
-            val focusJustGained = !tracker.wasFocused
-            val imeJustSettled = isImeSettledOpen && !tracker.wasImeSettledOpen
-            val shouldRequest = shouldRequestBringIntoView(
-                isFocused = true,
-                currentHeightPx = currentHeightPx,
-                lastRequestedHeightPx = tracker.lastRequestedHeightPx,
-                focusJustGained = focusJustGained,
-                imeJustSettled = imeJustSettled,
+    LaunchedEffect(state, tracker, ime, imeAnimationTarget, density) {
+        snapshotFlow {
+            val imeBottomPx = ime.getBottom(density)
+            val imeTargetBottomPx = imeAnimationTarget.getBottom(density)
+            ImeBringIntoViewSnapshot(
+                isFocused = state.isFocused,
+                isImeSettledOpen = imeBottomPx > 0 && imeBottomPx >= imeTargetBottomPx,
+                containerSize = state.containerSize,
             )
-            tracker.wasFocused = true
-            tracker.wasImeSettledOpen = isImeSettledOpen
-            if (shouldRequest) {
-                computeBringIntoViewRect(state.containerSize, state.extraBottomMarginPx)?.let { rect ->
-                    tracker.lastRequestedHeightPx = currentHeightPx
-                    state.requester.bringIntoView(rect)
+        }
+            .distinctUntilChanged()
+            .collectLatest { snapshot ->
+                if (tracker.shouldRequest(snapshot)) {
+                    computeBringIntoViewRect(snapshot.containerSize, state.extraBottomMarginPx)?.let { rect ->
+                        state.requester.bringIntoView(rect)
+                    }
                 }
             }
-        }
     }
 
     return state
@@ -148,6 +174,8 @@ internal fun Modifier.imeBringIntoViewTrigger(
     return base.onFocusChanged { state.isFocused = it.isFocused }
 }
 
+private class BooleanRef(var value: Boolean)
+
 @Composable
 internal fun rememberAutoFocusOnExpandRequester(
     isExpanded: Boolean,
@@ -155,15 +183,15 @@ internal fun rememberAutoFocusOnExpandRequester(
 ): FocusRequester {
     val focusRequester = remember { FocusRequester() }
     val isInspectionMode = LocalInspectionMode.current
-    var previousExpanded by remember { mutableStateOf(isExpanded) }
+    val previousExpanded = remember { BooleanRef(isExpanded) }
 
     LaunchedEffect(isExpanded, enabled, isInspectionMode) {
         val shouldFocus = enabled && shouldAutoFocusOnExpandTransition(
-            previousExpanded = previousExpanded,
+            previousExpanded = previousExpanded.value,
             currentExpanded = isExpanded,
             isInspectionMode = isInspectionMode,
         )
-        previousExpanded = isExpanded
+        previousExpanded.value = isExpanded
         if (shouldFocus) {
             withFrameNanos { }
             focusRequester.requestFocus()
@@ -193,16 +221,16 @@ internal fun SelectAllOnFocusEffect(
     isFocused: Boolean,
 ) {
     val isInspectionMode = LocalInspectionMode.current
-    var previousFocused by remember { mutableStateOf(isFocused) }
+    val previousFocused = remember { BooleanRef(isFocused) }
 
     LaunchedEffect(isFocused, textFieldState, isInspectionMode) {
         val shouldSelect = shouldSelectAllOnFocusTransition(
-            previousFocused = previousFocused,
+            previousFocused = previousFocused.value,
             currentFocused = isFocused,
             hasText = textFieldState.text.isNotEmpty(),
             isInspectionMode = isInspectionMode,
         )
-        previousFocused = isFocused
+        previousFocused.value = isFocused
         if (shouldSelect) {
             val textBeforeFrame = textFieldState.text.toString()
             withFrameNanos { }

@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -21,9 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,7 +77,7 @@ private const val DefaultDecimals = 2
 @Composable
 fun TransactionScreen(
     uiState: TransactionUiState,
-    resolveReceiptPath: (String) -> String?,
+    resolveReceiptPath: suspend (String) -> String?,
     onIntent: (TransactionIntent) -> Unit,
     onCloseRequested: () -> Unit,
     modifier: Modifier = Modifier,
@@ -137,7 +138,7 @@ private fun rememberSplitEditorDraftState(
         -> true
     }
     val latestShouldClear by rememberUpdatedState(shouldClearSplitDraft)
-    LaunchedEffect(shouldClearSplitDraft, activeSplitLocalId) {
+    SideEffect(shouldClearSplitDraft, activeSplitLocalId) {
         val switchedSplit = activeSplitLocalId != null && splitEditorDraft?.splitLocalId != activeSplitLocalId
         if (shouldClearSplitDraft || switchedSplit) {
             splitEditorDraft = null
@@ -153,7 +154,7 @@ private fun rememberSplitEditorDraftState(
 @Composable
 private fun ReadyTransactionContent(
     state: TransactionUiState.Ready,
-    resolveReceiptPath: (String) -> String?,
+    resolveReceiptPath: suspend (String) -> String?,
     onIntent: (TransactionIntent) -> Unit,
     modifier: Modifier = Modifier,
     splitEditorDraft: SplitEditorDraft? = null,
@@ -214,30 +215,29 @@ private fun ReadyTopBar(
     state: TransactionUiState.Ready,
     onIntent: (TransactionIntent) -> Unit,
 ) {
-    Box(modifier = Modifier.statusBarsPadding()) {
-        TransactionTopBar(
-            dateTimeMillis = state.form.dateTimeMillis,
-            is24HourFormat = state.prefs.is24HourFormat,
-            status = state.form.status,
-            onBackClick = { onIntent(TransactionIntent.CancelOrBackClicked) },
-            onDateClick = { onIntent(TransactionIntent.OpenDatePicker) },
-            onTimeClick = { onIntent(TransactionIntent.OpenTimePicker) },
-            onStatusClick = { onIntent(TransactionIntent.OpenStatusPicker) },
-            onClearFormClick = { onIntent(TransactionIntent.ClearFormClicked) },
-            onOpenLegacyClick = if (state.form.isAiDraft) {
-                null
-            } else {
-                { onIntent(TransactionIntent.OpenInLegacyClicked) }
-            },
-            enabled = !state.isSaving,
-        )
-    }
+    TransactionTopBar(
+        dateTimeMillis = state.form.dateTimeMillis,
+        is24HourFormat = state.prefs.is24HourFormat,
+        status = state.form.status,
+        onBackClick = { onIntent(TransactionIntent.CancelOrBackClicked) },
+        onDateClick = { onIntent(TransactionIntent.OpenDatePicker) },
+        onTimeClick = { onIntent(TransactionIntent.OpenTimePicker) },
+        onStatusClick = { onIntent(TransactionIntent.OpenStatusPicker) },
+        onClearFormClick = { onIntent(TransactionIntent.ClearFormClicked) },
+        onOpenLegacyClick = if (state.form.isAiDraft) {
+            null
+        } else {
+            { onIntent(TransactionIntent.OpenInLegacyClicked) }
+        },
+        modifier = Modifier.statusBarsPadding(),
+        enabled = !state.isSaving,
+    )
 }
 
 @Composable
 private fun TransactionFormScrollBody(
     state: TransactionUiState.Ready,
-    resolveReceiptPath: (String) -> String?,
+    resolveReceiptPath: suspend (String) -> String?,
     onIntent: (TransactionIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -472,7 +472,7 @@ private fun TransactionCategoryCardSlot(
 @Composable
 private fun TransactionSecondaryDetailsSection(
     state: TransactionUiState.Ready,
-    resolveReceiptPath: (String) -> String?,
+    resolveReceiptPath: suspend (String) -> String?,
     onIntent: (TransactionIntent) -> Unit,
 ) {
     val form = state.form
@@ -509,10 +509,15 @@ private fun TransactionSecondaryDetailsSection(
             enabled = isEditable,
         )
     }
-    if (state.prefs.isShowTakePicture || form.attachedPictureFileName != null) {
+    val attachedFileName = form.attachedPictureFileName
+    if (state.prefs.isShowTakePicture || attachedFileName != null) {
+        val currentResolve by rememberUpdatedState(resolveReceiptPath)
+        val resolvedFilePath = attachedFileName?.let { file ->
+            key(file) { produceState<String?>(initialValue = null, file) { value = currentResolve(file) }.value }
+        }
         ReceiptAttachmentCard(
-            attachedFileName = form.attachedPictureFileName,
-            resolvedFilePath = form.attachedPictureFileName?.let(resolveReceiptPath),
+            attachedFileName = attachedFileName,
+            resolvedFilePath = resolvedFilePath,
             onCameraClick = { onIntent(TransactionIntent.RequestCameraPhoto) },
             onBrowseClick = { onIntent(TransactionIntent.RequestGalleryPhoto) },
             onRemoveClick = { onIntent(TransactionIntent.RemoveReceipt) },
